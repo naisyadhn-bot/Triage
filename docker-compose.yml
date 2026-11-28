@@ -1,0 +1,18 @@
+services:
+  triage:
+    build: .
+    container_name: triage
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - JWT_SECRET=change-me-in-production
+      - DB_PATH=/app/data/triage.db
+    volumes:
+      - triage_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  triage_data:
+
