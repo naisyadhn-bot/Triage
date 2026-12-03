@@ -141,6 +141,16 @@ export function applySchema(db: DatabaseSync): void {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS password_resets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      token_hash TEXT NOT NULL UNIQUE,
+      expires_at TEXT NOT NULL,
+      used_at TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_nocase ON users(email COLLATE NOCASE);
     CREATE INDEX IF NOT EXISTS idx_tickets_requester ON tickets(requester_id);
     CREATE INDEX IF NOT EXISTS idx_tickets_assignee ON tickets(assigned_to);
     CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(status);
@@ -148,6 +158,8 @@ export function applySchema(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_comments_ticket ON ticket_comments(ticket_id);
     CREATE INDEX IF NOT EXISTS idx_history_ticket ON ticket_history(ticket_id);
     CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_read);
+    CREATE INDEX IF NOT EXISTS idx_password_resets_user ON password_resets(user_id);
+    CREATE INDEX IF NOT EXISTS idx_password_resets_token ON password_resets(token_hash);
   `);
 
   // Safe incremental migrations for existing SQLite databases
@@ -156,5 +168,11 @@ export function applySchema(db: DatabaseSync): void {
   ensureColumn(db, 'tickets', 'asset_tag', 'TEXT');
   ensureColumn(db, 'incidents', 'capa_action', 'TEXT');
   ensureColumn(db, 'incidents', 'stakeholder_update', 'TEXT');
+
+  try {
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_campus_id ON users(campus_id COLLATE NOCASE);');
+  } catch {
+    // Existing database may contain legacy duplicate campus_id values; preserve existing records.
+  }
 }
 

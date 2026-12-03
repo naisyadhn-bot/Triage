@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   Search,
   Layers,
   Activity,
   BookOpen,
+  KeyRound,
+  CheckCircle2,
 } from 'lucide-react';
 import { apiFetch, setStoredToken } from '../lib/api';
 import type { User } from '../types';
@@ -15,21 +18,94 @@ interface Props {
   onOpenPublicView: (view: 'track') => void;
 }
 
+type AuthMode = 'login' | 'register' | 'forgot' | 'reset';
+
 export function LoginView({ onSuccess, onOpenPublicView }: Props) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<AuthMode>(() => {
+    const token = new URLSearchParams(window.location.search).get('resetToken');
+    return token ? 'reset' : 'login';
+  });
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [department, setDepartment] = useState('Information Systems');
   const [campusId, setCampusId] = useState('');
+
+  // Forgot & Reset Password states
+  const [resetToken, setResetToken] = useState(() => {
+    return new URLSearchParams(window.location.search).get('resetToken') || '';
+  });
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [resetReady, setResetReady] = useState(false);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get('resetToken');
+    if (token) {
+      setResetToken(token);
+      setMode('reset');
+    }
+  }, []);
+
+  function clearResetUrlParam() {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('resetToken')) {
+      url.searchParams.delete('resetToken');
+      window.history.replaceState({}, '', url.pathname + url.search);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setSuccessMsg(null);
     setLoading(true);
     try {
+      if (mode === 'forgot') {
+        const res = await apiFetch<{
+          message: string;
+          resetToken?: string;
+        }>('/api/auth/forgot-password', {
+          method: 'POST',
+          body: JSON.stringify({ email }),
+        });
+        if (res.resetToken) {
+          setResetToken(res.resetToken);
+          setResetReady(true);
+        } else {
+          setResetReady(false);
+        }
+        return;
+      }
+
+      if (mode === 'reset') {
+        if (newPassword !== confirmPassword) {
+          setError('New password and confirmation do not match');
+          return;
+        }
+        const res = await apiFetch<{ message: string }>('/api/auth/reset-password', {
+          method: 'POST',
+          body: JSON.stringify({
+            token: resetToken,
+            newPassword,
+            confirmPassword,
+          }),
+        });
+        clearResetUrlParam();
+        setNewPassword('');
+        setConfirmPassword('');
+        setResetToken('');
+        setResetReady(false);
+        setPassword('');
+        setMode('login');
+        setSuccessMsg(res.message);
+        return;
+      }
+
       const endpoint = mode === 'login' ? '/api/auth/login' : '/api/auth/register';
       const payload =
         mode === 'login'
@@ -116,40 +192,96 @@ export function LoginView({ onSuccess, onOpenPublicView }: Props) {
       <div className="lg:w-1/2 bg-[#F7F8FA] flex items-center justify-center p-6 sm:p-10">
         <div className="w-full max-w-md">
           <div className="bg-white rounded-xl shadow-[0_1px_3px_rgba(20,43,79,0.06)] border border-[#E5E9EF] p-6 sm:p-8">
-            <div className="flex rounded-lg bg-[#F7F8FA] border border-[#E5E9EF] p-1 mb-6">
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('login');
-                  setError(null);
-                }}
-                className={`flex-1 py-2 text-xs font-semibold rounded-md transition cursor-pointer ${
-                  mode === 'login'
-                    ? 'bg-white text-[#142B4F] shadow-2xs border border-[#E5E9EF]'
-                    : 'text-[#718096] hover:text-[#1C293A]'
-                }`}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('register');
-                  setError(null);
-                }}
-                className={`flex-1 py-2 text-xs font-semibold rounded-md transition cursor-pointer ${
-                  mode === 'register'
-                    ? 'bg-white text-[#142B4F] shadow-2xs border border-[#E5E9EF]'
-                    : 'text-[#718096] hover:text-[#1C293A]'
-                }`}
-              >
-                Create Account
-              </button>
-            </div>
+            {mode === 'login' || mode === 'register' ? (
+              <div className="flex rounded-lg bg-[#F7F8FA] border border-[#E5E9EF] p-1 mb-6">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('login');
+                    setError(null);
+                    setSuccessMsg(null);
+                  }}
+                  className={`flex-1 py-2 text-xs font-semibold rounded-md transition cursor-pointer ${
+                    mode === 'login'
+                      ? 'bg-white text-[#142B4F] shadow-2xs border border-[#E5E9EF]'
+                      : 'text-[#718096] hover:text-[#1C293A]'
+                  }`}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('register');
+                    setError(null);
+                    setSuccessMsg(null);
+                  }}
+                  className={`flex-1 py-2 text-xs font-semibold rounded-md transition cursor-pointer ${
+                    mode === 'register'
+                      ? 'bg-white text-[#142B4F] shadow-2xs border border-[#E5E9EF]'
+                      : 'text-[#718096] hover:text-[#1C293A]'
+                  }`}
+                >
+                  Create Account
+                </button>
+              </div>
+            ) : (
+              <div className="mb-6 flex items-center justify-between border-b border-[#E5E9EF] pb-3">
+                <div className="flex items-center gap-2">
+                  <KeyRound className="w-4 h-4 text-[#C6A45C]" />
+                  <h3 className="text-sm font-semibold text-[#142B4F]">
+                    {mode === 'forgot' ? 'Forgot Password' : 'Reset Your Password'}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearResetUrlParam();
+                    setMode('login');
+                    setError(null);
+                    setSuccessMsg(null);
+                    setResetReady(false);
+                  }}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#244B78] hover:text-[#142B4F] cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  Back to Sign In
+                </button>
+              </div>
+            )}
 
             {error && (
               <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
                 {error}
+              </div>
+            )}
+
+            {successMsg && (
+              <div className="mb-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <span>{successMsg}</span>
+              </div>
+            )}
+
+            {mode === 'forgot' && resetReady && (
+              <div className="mb-4 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
+                <div className="font-semibold text-[#142B4F] flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-[#C6A45C] shrink-0" />
+                  Account Verified • Reset Session Ready (15-min expiry)
+                </div>
+                <Button
+                  type="button"
+                  variant="primary"
+                  className="w-full py-2.5"
+                  onClick={() => {
+                    setMode('reset');
+                    setError(null);
+                    setSuccessMsg(null);
+                    setResetReady(false);
+                  }}
+                >
+                  Set New Password →
+                </Button>
               </div>
             )}
 
@@ -197,33 +329,84 @@ export function LoginView({ onSuccess, onOpenPublicView }: Props) {
                 </>
               )}
 
-              <div>
-                <label className="block text-xs font-medium text-[#1C293A] mb-1.5">
-                  Campus Email
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@student.president.ac.id"
-                  className={inputClassName}
-                />
-              </div>
+              {(mode === 'login' || mode === 'register' || mode === 'forgot') && (
+                <div>
+                  <label className="block text-xs font-medium text-[#1C293A] mb-1.5">
+                    Campus Email
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@student.president.ac.id"
+                    className={inputClassName}
+                  />
+                </div>
+              )}
 
-              <div>
-                <label className="block text-xs font-medium text-[#1C293A] mb-1.5">
-                  Password
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className={inputClassName}
-                />
-              </div>
+              {(mode === 'login' || mode === 'register') && (
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-medium text-[#1C293A]">Password</label>
+                    {mode === 'login' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMode('forgot');
+                          setError(null);
+                          setSuccessMsg(null);
+                          setResetReady(false);
+                        }}
+                        className="text-xs font-medium text-[#244B78] hover:text-[#142B4F] cursor-pointer"
+                      >
+                        Forgot password?
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className={inputClassName}
+                  />
+                </div>
+              )}
+
+              {mode === 'reset' && (
+                <>
+                  <div>
+                    <label className="block text-xs font-medium text-[#1C293A] mb-1.5">
+                      New Password
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="At least 6 characters"
+                      className={inputClassName}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#1C293A] mb-1.5">
+                      Confirm New Password
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Re-enter your new password"
+                      className={inputClassName}
+                    />
+                  </div>
+                </>
+              )}
 
               <Button
                 type="submit"
@@ -232,31 +415,39 @@ export function LoginView({ onSuccess, onOpenPublicView }: Props) {
                 className="w-full py-2.5 text-sm"
               >
                 {loading
-                  ? 'Signing in...'
+                  ? 'Processing...'
                   : mode === 'login'
                     ? 'Sign In to TRIAGE'
-                    : 'Register & Continue'}
+                    : mode === 'register'
+                      ? 'Register & Continue'
+                      : mode === 'forgot'
+                        ? 'Verify Account'
+                        : 'Reset Password'}
                 <ArrowRight className="w-4 h-4" />
               </Button>
             </form>
 
-            <div className="relative my-5 flex items-center justify-center">
-              <div className="border-t border-[#E5E9EF] w-full" />
-              <span className="bg-white px-3 text-xs font-medium text-[#718096] whitespace-nowrap">
-                or
-              </span>
-              <div className="border-t border-[#E5E9EF] w-full" />
-            </div>
+            {(mode === 'login' || mode === 'register') && (
+              <>
+                <div className="relative my-5 flex items-center justify-center">
+                  <div className="border-t border-[#E5E9EF] w-full" />
+                  <span className="bg-white px-3 text-xs font-medium text-[#718096] whitespace-nowrap">
+                    or
+                  </span>
+                  <div className="border-t border-[#E5E9EF] w-full" />
+                </div>
 
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => onOpenPublicView('track')}
-              className="w-full py-2.5 text-xs font-semibold"
-            >
-              <Search className="w-4 h-4 text-[#142B4F]" />
-              Track an Existing Ticket by ID
-            </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => onOpenPublicView('track')}
+                  className="w-full py-2.5 text-xs font-semibold"
+                >
+                  <Search className="w-4 h-4 text-[#142B4F]" />
+                  Track an Existing Ticket by ID
+                </Button>
+              </>
+            )}
           </div>
         </div>
       </div>

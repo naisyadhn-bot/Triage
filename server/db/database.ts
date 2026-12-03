@@ -27,6 +27,7 @@ export function initDatabase(customPath?: string): DatabaseSync {
   if (targetPath !== ':memory:') {
     db.exec('PRAGMA journal_mode = WAL;');
   }
+  db.exec('PRAGMA foreign_keys = ON;');
 
   applySchema(db);
 

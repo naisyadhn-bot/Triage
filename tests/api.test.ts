@@ -59,6 +59,56 @@ describe('TRIAGE Helpdesk CRM & Support Ticketing API', () => {
     expect(analyticsDenied.status).toBe(403);
   });
 
+  it('supports single-use forgot and reset password flow', async () => {
+    const missingRes = await request(app)
+      .post('/api/auth/forgot-password')
+      .send({ email: 'unknown@president.ac.id' });
+    expect(missingRes.status).toBe(404);
+
+    const forgotRes = await request(app)
+      .post('/api/auth/forgot-password')
+      .send({ email: 'naisya.dinata@president.ac.id' });
+    expect(forgotRes.status).toBe(200);
+    expect(forgotRes.body.resetToken).toBeTruthy();
+    const resetToken = forgotRes.body.resetToken as string;
+
+    // Reject mismatched confirmation
+    const mismatchRes = await request(app).post('/api/auth/reset-password').send({
+      token: resetToken,
+      newPassword: 'NewStaffPassword123!',
+      confirmPassword: 'DifferentPassword123!',
+    });
+    expect(mismatchRes.status).toBe(400);
+
+    // Reject reusing current password
+    const samePassRes = await request(app).post('/api/auth/reset-password').send({
+      token: resetToken,
+      newPassword: 'Staff123!',
+      confirmPassword: 'Staff123!',
+    });
+    expect(samePassRes.status).toBe(400);
+
+    // Valid password reset succeeds
+    const resetRes = await request(app).post('/api/auth/reset-password').send({
+      token: resetToken,
+      newPassword: 'NewStaffPassword123!',
+      confirmPassword: 'NewStaffPassword123!',
+    });
+    expect(resetRes.status).toBe(200);
+
+    // Token cannot be reused
+    const reuseRes = await request(app).post('/api/auth/reset-password').send({
+      token: resetToken,
+      newPassword: 'AnotherPassword123!',
+      confirmPassword: 'AnotherPassword123!',
+    });
+    expect(reuseRes.status).toBe(400);
+
+    // Login works with new password
+    const newToken = await loginAs('naisya.dinata@president.ac.id', 'NewStaffPassword123!');
+    expect(newToken).toBeTruthy();
+  });
+
   it('supports end-to-end ticketing, staff triage, internal notes, and CSAT', async () => {
     const requesterToken = await registerRequester();
     const staffToken = await loginAs('naisya.dinata@president.ac.id', 'Staff123!');
