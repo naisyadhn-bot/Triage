@@ -129,14 +129,9 @@ export function ServiceStatusView({ currentUser, onStatusChanged, onNotify }: Pr
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#0B192C]">
-            Campus Service Status &amp; Health Monitor
-          </h1>
-          <p className="text-sm text-slate-500">
-            Live infrastructure uptime and campus service incident log.
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold text-[#0B192C] tracking-tight">
+          Campus Service Status &amp; Health Monitor
+        </h1>
         <div className="flex items-center gap-2.5">
           <button
             type="button"

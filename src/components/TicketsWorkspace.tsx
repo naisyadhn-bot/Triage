@@ -211,14 +211,9 @@ export function TicketsWorkspace({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-[#0B192C]">
+          <h1 className="text-2xl font-bold text-[#0B192C] tracking-tight">
             {isStaffOrAdmin ? 'Support Ticket Queue & Kanban' : 'My Support Requests'}
           </h1>
-          <p className="text-sm text-slate-500">
-            {isStaffOrAdmin
-              ? 'Prioritize, assign, and track campus IT tickets with live SLA monitoring.'
-              : 'Track real-time resolution status and communicate with Campus IT Helpdesk.'}
-          </p>
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -227,7 +222,7 @@ export function TicketsWorkspace({
               <button
                 type="button"
                 onClick={() => setViewMode('list')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition ${
                   viewMode === 'list' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
                 }`}
               >
@@ -237,7 +232,7 @@ export function TicketsWorkspace({
               <button
                 type="button"
                 onClick={() => setViewMode('kanban')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition ${
                   viewMode === 'kanban' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
                 }`}
               >
@@ -247,14 +242,16 @@ export function TicketsWorkspace({
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={onOpenCreate}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#D4AF37] hover:bg-[#B08420] text-[#0B192C] text-sm font-bold cursor-pointer shadow-sm transition"
-          >
-            <Plus className="w-4 h-4" />
-            New Ticket
-          </button>
+          {currentUser.role === 'requester' && (
+            <button
+              type="button"
+              onClick={onOpenCreate}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#D4AF37] hover:bg-[#B08420] text-[#0B192C] text-sm font-bold cursor-pointer shadow-sm transition"
+            >
+              <Plus className="w-4 h-4" />
+              Submit Ticket
+            </button>
+          )}
         </div>
       </div>
 

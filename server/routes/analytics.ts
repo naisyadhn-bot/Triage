@@ -4,7 +4,7 @@ import { authenticate, requireRole } from '../middleware/auth.js';
 
 const router = Router();
 
-router.get('/overview', authenticate, requireRole('staff', 'admin'), (_req, res) => {
+router.get('/overview', authenticate, requireRole('admin'), (_req, res) => {
   const db = getDb();
 
   const tickets = db

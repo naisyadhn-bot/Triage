@@ -190,7 +190,12 @@ export function App() {
   const isStaffOrAdmin = user.role === 'staff' || user.role === 'admin';
 
   const navItems: { id: NavTab; label: string; icon: typeof TicketIcon; show: boolean }[] = [
-    { id: 'dashboard', label: 'Operations Dashboard', icon: LayoutDashboard, show: isStaffOrAdmin },
+    {
+      id: 'dashboard',
+      label: user.role === 'admin' ? 'Operations Dashboard' : 'My Support Workspace',
+      icon: LayoutDashboard,
+      show: isStaffOrAdmin,
+    },
     {
       id: 'tickets',
       label: isStaffOrAdmin ? 'Ticket Queue' : 'My Tickets',
@@ -230,22 +235,24 @@ export function App() {
             </button>
           </div>
 
-          <div className="p-4">
-            <button
-              type="button"
-              onClick={() => {
-                setPreselectedRequesterId(null);
-                setShowCreateModal(true);
-                setMobileMenuOpen(false);
-              }}
-              className="w-full py-2.5 px-4 rounded-xl bg-[#D4AF37] hover:bg-[#B08420] text-[#0B192C] text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
-            >
-              <Plus className="w-4 h-4" />
-              Submit Ticket
-            </button>
-          </div>
+          {user.role === 'requester' && (
+            <div className="p-4 pb-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setPreselectedRequesterId(null);
+                  setShowCreateModal(true);
+                  setMobileMenuOpen(false);
+                }}
+                className="w-full py-2.5 px-4 rounded-xl bg-[#D4AF37] hover:bg-[#B08420] text-[#0B192C] text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
+              >
+                <Plus className="w-4 h-4" />
+                Submit Ticket
+              </button>
+            </div>
+          )}
 
-          <nav className="px-3 space-y-1">
+          <nav className={`px-3 space-y-1 ${user.role !== 'requester' ? 'pt-4' : ''}`}>
             {navItems
               .filter((i) => i.show)
               .map((item) => {
@@ -428,9 +435,10 @@ export function App() {
         )}
 
         {/* Page Body */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto animate-fade-in">
           {activeTab === 'dashboard' && isStaffOrAdmin && (
             <AnalyticsDashboard
+              currentUser={user}
               onNavigateTickets={(filter) => {
                 setTicketFilter(filter);
                 setActiveTab('tickets');
@@ -455,11 +463,8 @@ export function App() {
           )}
           {activeTab === 'crm' && isStaffOrAdmin && (
             <CrmDirectory
+              currentUser={user}
               onSelectTicket={(id) => setSelectedTicketId(id)}
-              onCreateTicketForRequester={(reqId) => {
-                setPreselectedRequesterId(reqId);
-                setShowCreateModal(true);
-              }}
               onViewAgentQueue={(agentId) => {
                 setTicketFilter({ assigned_to: String(agentId) });
                 setActiveTab('tickets');

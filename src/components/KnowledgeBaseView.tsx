@@ -86,12 +86,9 @@ export function KnowledgeBaseView({ currentUser, onNotify }: Props) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#0B192C]">Self-Service Knowledge Base</h1>
-          <p className="text-sm text-slate-500">
-            Step-by-step campus IT guides to solve common Wi-Fi, account, eCampus, and classroom AV issues.
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold text-[#0B192C] tracking-tight">
+          Self-Service Knowledge Base
+        </h1>
 
         {isStaffOrAdmin && (
           <button

@@ -10,25 +10,27 @@ import {
   Plus,
   Wrench,
   Save,
-  Ticket as TicketIcon,
+  KeyRound,
+  Shield,
 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
-import type { CrmRequester, StaffMember, Ticket } from '../types';
+import type { CrmRequester, StaffMember, Ticket, User, UserRole } from '../types';
 import { PriorityBadge, StatusBadge, formatRelativeTime } from './Badges';
 
 interface Props {
+  currentUser: User;
   onSelectTicket: (id: number) => void;
-  onCreateTicketForRequester?: (requesterId: number) => void;
   onViewAgentQueue?: (agentId: number) => void;
   onNotify?: (type: 'success' | 'error' | 'info', msg: string) => void;
 }
 
 export function CrmDirectory({
+  currentUser,
   onSelectTicket,
-  onCreateTicketForRequester,
   onViewAgentQueue,
   onNotify,
 }: Props) {
+  const isAdmin = currentUser.role === 'admin';
   const [crmTab, setCrmTab] = useState<'requesters' | 'staff'>('requesters');
   const [requesters, setRequesters] = useState<CrmRequester[]>([]);
   const [staffList, setStaffList] = useState<StaffMember[]>([]);
@@ -43,6 +45,13 @@ export function CrmDirectory({
   const [notesDraft, setNotesDraft] = useState('');
   const [phoneDraft, setPhoneDraft] = useState('');
   const [savingNotes, setSavingNotes] = useState(false);
+
+  // Admin account controls
+  const [roleDraft, setRoleDraft] = useState<UserRole>('requester');
+  const [newUserPassword, setNewUserPassword] = useState('');
+  const [resetTargetId, setResetTargetId] = useState<number | null>(null);
+  const [staffResetPassword, setStaffResetPassword] = useState('');
+  const [updatingAdminControl, setUpdatingAdminControl] = useState(false);
 
   // Add contact modal
   const [showAddModal, setShowAddModal] = useState(false);
@@ -67,10 +76,14 @@ export function CrmDirectory({
     return () => clearTimeout(timer);
   }, [search]);
 
-  useEffect(() => {
+  function loadStaff() {
     apiFetch<{ staff: StaffMember[] }>('/api/crm/staff')
       .then((d) => setStaffList(d.staff))
       .catch(() => {});
+  }
+
+  useEffect(() => {
+    loadStaff();
   }, []);
 
   async function openProfile(id: number) {
@@ -80,6 +93,48 @@ export function CrmDirectory({
     setSelectedDetail(res);
     setNotesDraft(res.requester.notes || '');
     setPhoneDraft(res.requester.phone || '');
+    setRoleDraft('requester');
+    setNewUserPassword('');
+  }
+
+  async function handleRoleChange(userId: number, nextRole: UserRole) {
+    setUpdatingAdminControl(true);
+    try {
+      await apiFetch(`/api/crm/users/${userId}/role`, {
+        method: 'PATCH',
+        body: JSON.stringify({ role: nextRole }),
+      });
+      onNotify?.('success', `User role updated to ${nextRole}.`);
+      setSelectedDetail(null);
+      loadRequesters();
+      loadStaff();
+    } catch (err) {
+      onNotify?.('error', err instanceof Error ? err.message : 'Failed to update role');
+    } finally {
+      setUpdatingAdminControl(false);
+    }
+  }
+
+  async function handleResetUserPassword(userId: number, passwordToSet: string) {
+    if (passwordToSet.trim().length < 6) {
+      onNotify?.('error', 'Password must be at least 6 characters.');
+      return;
+    }
+    setUpdatingAdminControl(true);
+    try {
+      await apiFetch(`/api/crm/users/${userId}/reset-password`, {
+        method: 'POST',
+        body: JSON.stringify({ password: passwordToSet.trim() }),
+      });
+      onNotify?.('success', 'Password has been reset.');
+      setNewUserPassword('');
+      setStaffResetPassword('');
+      setResetTargetId(null);
+    } catch (err) {
+      onNotify?.('error', err instanceof Error ? err.message : 'Failed to reset password');
+    } finally {
+      setUpdatingAdminControl(false);
+    }
   }
 
   async function handleSaveCrmProfile() {
@@ -142,12 +197,9 @@ export function CrmDirectory({
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#0B192C]">Campus Directory &amp; Staff Capacity</h1>
-          <p className="text-sm text-slate-500">
-            Unified view of campus requesters, support history, CSAT, and IT staff capacity.
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold text-[#0B192C] tracking-tight">
+          Campus Directory &amp; Staff Capacity
+        </h1>
 
         <div className="flex items-center gap-2.5">
           <div className="inline-flex rounded-xl bg-slate-200/70 p-1">
@@ -344,10 +396,70 @@ export function CrmDirectory({
                 <button
                   type="button"
                   onClick={() => onViewAgentQueue(st.id)}
-                  className="w-full py-2 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 text-xs font-semibold text-slate-700 hover:text-indigo-700 transition cursor-pointer"
+                  className="w-full py-2 rounded-xl border border-slate-200 hover:border-[#C6972C] hover:bg-slate-50 text-xs font-semibold text-[#0B192C] transition cursor-pointer"
                 >
                   View Assigned Queue →
                 </button>
+              )}
+
+              {isAdmin && (
+                <div className="pt-3 border-t border-slate-100 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
+                      <Shield className="w-3 h-3 text-[#C6972C]" />
+                      Role
+                    </label>
+                    <select
+                      value={st.role}
+                      disabled={updatingAdminControl || st.id === currentUser.id}
+                      onChange={(e) => handleRoleChange(st.id, e.target.value as UserRole)}
+                      className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold bg-white text-[#0B192C] disabled:opacity-60"
+                    >
+                      <option value="requester">Requester</option>
+                      <option value="staff">IT Staff</option>
+                      <option value="admin">Admin</option>
+                    </select>
+                  </div>
+
+                  {resetTargetId === st.id ? (
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="password"
+                        value={staffResetPassword}
+                        onChange={(e) => setStaffResetPassword(e.target.value)}
+                        placeholder="New password (min 6)"
+                        className="flex-1 px-2.5 py-1 rounded-lg border border-slate-200 text-xs"
+                      />
+                      <button
+                        type="button"
+                        disabled={updatingAdminControl}
+                        onClick={() => handleResetUserPassword(st.id, staffResetPassword)}
+                        className="px-2.5 py-1 rounded-lg bg-[#0B192C] text-white text-xs font-semibold cursor-pointer"
+                      >
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setResetTargetId(null);
+                          setStaffResetPassword('');
+                        }}
+                        className="px-2 py-1 text-xs text-slate-500 cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setResetTargetId(st.id)}
+                      className="w-full py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-[11px] font-semibold text-slate-700 inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
+                    >
+                      <KeyRound className="w-3 h-3 text-slate-500" />
+                      Reset Password
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           ))}
@@ -356,11 +468,11 @@ export function CrmDirectory({
 
       {/* Requester Detail Modal */}
       {selectedDetail && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <Users className="w-5 h-5 text-indigo-600" />
+                <Users className="w-5 h-5 text-[#0B192C]" />
                 <div>
                   <h3 className="text-base font-bold text-slate-900">
                     {selectedDetail.requester.name}
@@ -371,20 +483,6 @@ export function CrmDirectory({
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                {onCreateTicketForRequester && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const id = selectedDetail.requester.id;
-                      setSelectedDetail(null);
-                      onCreateTicketForRequester(id);
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer"
-                  >
-                    <TicketIcon className="w-3.5 h-3.5" />
-                    Log Ticket
-                  </button>
-                )}
                 <button
                   type="button"
                   onClick={() => setSelectedDetail(null)}
@@ -396,6 +494,65 @@ export function CrmDirectory({
             </div>
 
             <div className="p-6 overflow-y-auto space-y-5">
+              {isAdmin && (
+                <div className="rounded-xl bg-amber-50/50 border border-amber-200/80 p-4 space-y-3">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#0B192C] flex items-center gap-1.5">
+                    <Shield className="w-3.5 h-3.5 text-[#C6972C]" />
+                    Admin Account Controls
+                  </h4>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                        Account Role
+                      </label>
+                      <div className="flex gap-2">
+                        <select
+                          value={roleDraft}
+                          onChange={(e) => setRoleDraft(e.target.value as UserRole)}
+                          className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium"
+                        >
+                          <option value="requester">Requester</option>
+                          <option value="staff">IT Staff</option>
+                          <option value="admin">Admin</option>
+                        </select>
+                        <button
+                          type="button"
+                          disabled={updatingAdminControl || roleDraft === 'requester'}
+                          onClick={() => handleRoleChange(selectedDetail.requester.id, roleDraft)}
+                          className="px-3 py-1.5 rounded-lg bg-[#0B192C] hover:bg-[#132743] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                        >
+                          Update Role
+                        </button>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                        Reset Password
+                      </label>
+                      <div className="flex gap-2">
+                        <input
+                          type="password"
+                          value={newUserPassword}
+                          onChange={(e) => setNewUserPassword(e.target.value)}
+                          placeholder="New password (min 6 chars)"
+                          className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                        />
+                        <button
+                          type="button"
+                          disabled={updatingAdminControl || newUserPassword.trim().length < 6}
+                          onClick={() =>
+                            handleResetUserPassword(selectedDetail.requester.id, newUserPassword)
+                          }
+                          className="px-3 py-1.5 rounded-lg bg-[#D4AF37] hover:bg-[#B08420] disabled:opacity-50 text-[#0B192C] text-xs font-bold cursor-pointer"
+                        >
+                          Reset
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Editable CRM Context */}
               <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-3">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">

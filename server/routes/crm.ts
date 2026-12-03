@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { getDb } from '../db/database.js';
-import { authenticate, requireRole } from '../middleware/auth.js';
+import { authenticate, requireRole, type AuthRequest } from '../middleware/auth.js';
 import { hashPassword } from '../utils/crypto.js';
 
 const router = Router();
@@ -177,6 +177,62 @@ router.get('/staff', authenticate, requireRole('staff', 'admin'), (_req, res) =>
     .all();
 
   res.json({ staff });
+});
+
+router.patch('/users/:id/role', authenticate, requireRole('admin'), (req: AuthRequest, res) => {
+  const db = getDb();
+  const userId = Number(req.params.id);
+  const { role } = req.body ?? {};
+  const validRoles = ['requester', 'staff', 'admin'] as const;
+
+  if (!role || !validRoles.includes(role)) {
+    res.status(400).json({ error: 'Valid role (requester, staff, or admin) is required' });
+    return;
+  }
+
+  if (userId === req.user!.id && role !== 'admin') {
+    res.status(400).json({ error: 'You cannot demote your own admin account' });
+    return;
+  }
+
+  const existing = db.prepare('SELECT id, name, email, role FROM users WHERE id = ?').get(userId) as
+    | { id: number; name: string; email: string; role: string }
+    | undefined;
+
+  if (!existing) {
+    res.status(404).json({ error: 'User not found' });
+    return;
+  }
+
+  db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, userId);
+
+  const updated = db
+    .prepare('SELECT id, name, email, role, department, campus_id, specialization FROM users WHERE id = ?')
+    .get(userId);
+
+  res.json({ user: updated });
+});
+
+router.post('/users/:id/reset-password', authenticate, requireRole('admin'), (req: AuthRequest, res) => {
+  const db = getDb();
+  const userId = Number(req.params.id);
+  const { password } = req.body ?? {};
+
+  if (!password || String(password).length < 6) {
+    res.status(400).json({ error: 'New password must be at least 6 characters' });
+    return;
+  }
+
+  const existing = db.prepare('SELECT id FROM users WHERE id = ?').get(userId);
+  if (!existing) {
+    res.status(404).json({ error: 'User not found' });
+    return;
+  }
+
+  const passwordHash = hashPassword(String(password));
+  db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(passwordHash, userId);
+
+  res.json({ message: 'User password reset successfully' });
 });
 
 export default router;

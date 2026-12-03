@@ -14,10 +14,11 @@ import {
   History,
 } from 'lucide-react';
 import { apiFetch, downloadTicketsCsv } from '../lib/api';
-import type { AnalyticsOverview } from '../types';
-import { formatRelativeTime } from './Badges';
+import type { AnalyticsOverview, Ticket, User } from '../types';
+import { PriorityBadge, SlaBadge, StatusBadge, formatRelativeTime, formatSlaCountdown } from './Badges';
 
 interface Props {
+  currentUser: User;
   onNavigateTickets: (filter?: {
     status?: string;
     sla_status?: string;
@@ -27,23 +28,191 @@ interface Props {
   onSelectTicket?: (id: number) => void;
 }
 
+const PRIORITY_RANK: Record<string, number> = {
+  Critical: 0,
+  High: 1,
+  Medium: 2,
+  Low: 3,
+};
+
 export function AnalyticsDashboard({
+  currentUser,
   onNavigateTickets,
   onNavigateStatus,
   onSelectTicket,
 }: Props) {
+  const isAdmin = currentUser.role === 'admin';
   const [data, setData] = useState<AnalyticsOverview | null>(null);
+  const [staffTickets, setStaffTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    apiFetch<AnalyticsOverview>('/api/analytics/overview')
-      .then(setData)
-      .finally(() => setLoading(false));
-  }, []);
+    setLoading(true);
+    if (isAdmin) {
+      apiFetch<AnalyticsOverview>('/api/analytics/overview')
+        .then(setData)
+        .finally(() => setLoading(false));
+    } else {
+      apiFetch<{ tickets: Ticket[] }>(`/api/tickets?assigned_to=${currentUser.id}`)
+        .then((res) => setStaffTickets(res.tickets))
+        .finally(() => setLoading(false));
+    }
+  }, [isAdmin, currentUser.id]);
 
-  if (loading || !data) {
+  if (loading) {
     return (
-      <div className="p-8 text-center text-sm text-slate-500">Loading analytics dashboard...</div>
+      <div className="p-8 text-center text-sm text-slate-500">
+        {isAdmin ? 'Loading operations dashboard...' : 'Loading support workspace...'}
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
+    const activeTickets = staffTickets.filter(
+      (t) => t.status !== 'Resolved' && t.status !== 'Closed'
+    );
+    const dueSoonTickets = activeTickets.filter(
+      (t) => t.sla_status === 'at_risk' || t.sla_status === 'breached'
+    );
+    const resolvedTickets = staffTickets.filter(
+      (t) => t.status === 'Resolved' || t.status === 'Closed'
+    );
+    const ratedTickets = staffTickets.filter((t) => t.csat_rating !== null);
+    const avgCsat =
+      ratedTickets.length > 0
+        ? (
+            ratedTickets.reduce((sum, t) => sum + (t.csat_rating ?? 0), 0) / ratedTickets.length
+          ).toFixed(2)
+        : null;
+
+    const prioritizedQueue = [...activeTickets].sort((a, b) => {
+      const slaScore = (s: Ticket['sla_status']) =>
+        s === 'breached' ? 0 : s === 'at_risk' ? 1 : 2;
+      const slaDiff = slaScore(a.sla_status) - slaScore(b.sla_status);
+      if (slaDiff !== 0) return slaDiff;
+      return (PRIORITY_RANK[a.priority] ?? 9) - (PRIORITY_RANK[b.priority] ?? 9);
+    });
+
+    return (
+      <div className="space-y-6 animate-fade-in">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1 className="text-2xl font-bold text-[#0B192C] tracking-tight">My Support Workspace</h1>
+          <button
+            type="button"
+            onClick={() => onNavigateTickets({ assigned_to: 'me' })}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200/80 hover:border-[#C6972C] text-xs font-semibold text-[#0B192C] cursor-pointer shadow-xs transition"
+          >
+            Open Full Queue →
+          </button>
+        </div>
+
+        {/* Personal Staff KPIs */}
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <button
+            type="button"
+            onClick={() => onNavigateTickets({ assigned_to: 'me', status: 'Unresolved' })}
+            className="text-left bg-white p-5 rounded-2xl border border-slate-200/80 hover:border-[#C6972C] transition cursor-pointer shadow-xs"
+          >
+            <div className="flex items-center justify-between text-slate-500 mb-2">
+              <span className="text-xs font-semibold uppercase tracking-wider">Assigned to Me</span>
+              <span className="w-2 h-2 rounded-full bg-indigo-500" />
+            </div>
+            <div className="text-3xl font-bold text-[#0B192C]">{activeTickets.length}</div>
+            <div className="text-xs text-slate-500 mt-1">Active tickets in your queue</div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateTickets({ assigned_to: 'me', sla_status: 'at_risk' })}
+            className="text-left bg-white p-5 rounded-2xl border border-slate-200/80 hover:border-rose-300 transition cursor-pointer shadow-xs"
+          >
+            <div className="flex items-center justify-between text-slate-500 mb-2">
+              <span className="text-xs font-semibold uppercase tracking-wider">Due Soon</span>
+              <span className="w-2 h-2 rounded-full bg-rose-500" />
+            </div>
+            <div className="text-3xl font-bold text-rose-600">{dueSoonTickets.length}</div>
+            <div className="text-xs text-slate-500 mt-1">At-risk or SLA breached</div>
+          </button>
+
+          <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+            <div className="flex items-center justify-between text-slate-500 mb-2">
+              <span className="text-xs font-semibold uppercase tracking-wider">Resolved by Me</span>
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+            </div>
+            <div className="text-3xl font-bold text-emerald-600">{resolvedTickets.length}</div>
+            <div className="text-xs text-slate-500 mt-1">Completed support requests</div>
+          </div>
+
+          <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+            <div className="flex items-center justify-between text-slate-500 mb-2">
+              <span className="text-xs font-semibold uppercase tracking-wider">My CSAT</span>
+              <Star className="w-4 h-4 text-[#D4AF37] fill-[#D4AF37]" />
+            </div>
+            <div className="text-3xl font-bold text-[#0B192C]">
+              {avgCsat ? `${avgCsat}/5` : '—'}
+            </div>
+            <div className="text-xs text-slate-500 mt-1">
+              {ratedTickets.length > 0 ? `From ${ratedTickets.length} rating(s)` : 'No ratings yet'}
+            </div>
+          </div>
+        </div>
+
+        {/* Actionable Priority Ticket List */}
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h2 className="text-sm font-bold text-[#0B192C]">Actionable Priority Queue</h2>
+            <span className="text-xs text-slate-500">{prioritizedQueue.length} active</span>
+          </div>
+
+          {prioritizedQueue.length === 0 ? (
+            <div className="p-10 text-center text-sm text-slate-500">
+              No active tickets currently assigned to you.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {prioritizedQueue.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => onSelectTicket?.(t.id)}
+                  className="w-full text-left px-6 py-4 hover:bg-slate-50/80 transition flex flex-wrap items-center justify-between gap-3 cursor-pointer"
+                >
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-bold text-[#0B192C]">
+                        {t.ticket_key}
+                      </span>
+                      <PriorityBadge priority={t.priority} />
+                      <StatusBadge status={t.status} />
+                      <SlaBadge sla={t.sla_status} />
+                    </div>
+                    <div className="text-sm font-semibold text-slate-900 truncate">{t.title}</div>
+                    <div className="text-xs text-slate-500">
+                      {t.requester_name} • {t.location || t.category}
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-xs font-semibold text-slate-700">
+                      {formatSlaCountdown(t.sla_resolution_due, t.status, t.sla_status)}
+                    </div>
+                    <div className="text-[11px] text-slate-400">
+                      Updated {formatRelativeTime(t.updated_at)}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="p-8 text-center text-sm text-slate-500">
+        Unable to load operations dashboard.
+      </div>
     );
   }
 
@@ -71,12 +240,7 @@ export function AnalyticsDashboard({
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#0B192C]">IT Operations Dashboard</h1>
-          <p className="text-sm text-slate-500">
-            Real-time visibility into unresolved tickets, SLA compliance, staff workload, and Customer Satisfaction (CSAT).
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold text-[#0B192C] tracking-tight">IT Operations Dashboard</h1>
         <div className="flex items-center gap-2.5 print:hidden">
           <button
             type="button"
