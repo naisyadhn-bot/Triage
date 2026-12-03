@@ -22,7 +22,7 @@ export function ToastContainer({ toasts, onDismiss }: Props) {
             ? 'bg-emerald-950 text-emerald-50 border-emerald-700'
             : t.type === 'error'
               ? 'bg-rose-950 text-rose-50 border-rose-700'
-              : 'bg-slate-900 text-slate-50 border-slate-700';
+              : 'bg-[#142B4F] text-white border-[#244B78]';
 
         const Icon =
           t.type === 'success' ? CheckCircle2 : t.type === 'error' ? AlertCircle : Info;

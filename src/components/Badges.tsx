@@ -2,18 +2,18 @@ import type { SlaState, TicketPriority, TicketStatus } from '../types';
 
 export function StatusBadge({ status }: { status: TicketStatus | string }) {
   const styles: Record<string, string> = {
-    Open: 'bg-sky-50 text-sky-700 border-sky-200',
-    Triaged: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-    'In Progress': 'bg-amber-50 text-amber-700 border-amber-200',
-    'Waiting on User': 'bg-purple-50 text-purple-700 border-purple-200',
-    Resolved: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    Closed: 'bg-slate-100 text-slate-600 border-slate-200',
+    Open: 'bg-[#244B78]/10 text-[#142B4F] border-[#244B78]/25',
+    Triaged: 'bg-slate-100 text-[#1C293A] border-[#E5E9EF]',
+    'In Progress': 'bg-amber-50 text-amber-800 border-amber-200',
+    'Waiting on User': 'bg-[#E4D4AE]/45 text-[#142B4F] border-[#C6A45C]/50',
+    Resolved: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    Closed: 'bg-slate-100 text-[#718096] border-[#E5E9EF]',
   };
 
   return (
     <span
       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-        styles[status] || 'bg-slate-100 text-slate-700 border-slate-200'
+        styles[status] || 'bg-slate-100 text-[#1C293A] border-[#E5E9EF]'
       }`}
     >
       {status}

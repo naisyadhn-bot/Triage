@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { X, BookOpen, Clock, AlertCircle, Sparkles, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import type { CampusService, CrmRequester, KbArticle, Ticket, TicketPriority, User } from '../types';
+import { Button, inputClassName, selectClassName } from './ui';
 
 interface Props {
   currentUser?: User;
   preselectedRequesterId?: number | null;
+  preselectedCategory?: string;
   onClose: () => void;
   onCreated: (ticket: Ticket) => void;
   onDeflected?: () => void;
@@ -66,12 +68,17 @@ const QUICK_TEMPLATES: {
 export function TicketCreateModal({
   currentUser,
   preselectedRequesterId,
+  preselectedCategory,
   onClose,
   onCreated,
   onDeflected,
 }: Props) {
   const [title, setTitle] = useState('');
-  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [category, setCategory] = useState(
+    preselectedCategory && CATEGORIES.includes(preselectedCategory)
+      ? preselectedCategory
+      : CATEGORIES[0]
+  );
   const [priority, setPriority] = useState<TicketPriority>('Medium');
   const [location, setLocation] = useState('');
   const [channel, setChannel] = useState('Web Portal');
@@ -142,19 +149,19 @@ export function TicketCreateModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 sticky top-0 bg-white z-10">
+    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+      <div className="bg-white rounded-xl shadow-xl border border-[#E5E9EF] w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E5E9EF] sticky top-0 bg-white z-10">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Submit New Support Ticket</h2>
-            <p className="text-xs text-slate-500">
+            <h2 className="text-base font-semibold text-[#1C293A]">Submit New Support Ticket</h2>
+            <p className="text-xs text-[#718096]">
               All requests receive a tracking ID and automated SLA target.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+            className="p-2 rounded-lg text-[#718096] hover:text-[#1C293A] hover:bg-[#F7F8FA] cursor-pointer transition"
           >
             <X className="w-5 h-5" />
           </button>
@@ -170,8 +177,8 @@ export function TicketCreateModal({
 
           {/* Quick Templates */}
           <div>
-            <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
-              <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#718096] mb-2">
+              <Sparkles className="w-3.5 h-3.5 text-[#C6A45C]" />
               Quick Issue Templates
             </div>
             <div className="flex flex-wrap gap-2">
@@ -185,7 +192,7 @@ export function TicketCreateModal({
                     setPriority(tpl.priority);
                     setDescription(tpl.description);
                   }}
-                  className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-medium text-slate-700 transition cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-[#F7F8FA] border border-[#E5E9EF] hover:border-[#244B78]/40 hover:text-[#142B4F] text-xs font-medium text-[#1C293A] transition cursor-pointer"
                 >
                   {tpl.label}
                 </button>
@@ -194,15 +201,15 @@ export function TicketCreateModal({
           </div>
 
           {isStaffOrAdmin && requesters.length > 0 && (
-            <div className="grid sm:grid-cols-2 gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div className="grid sm:grid-cols-2 gap-4 p-3.5 rounded-xl bg-[#F7F8FA] border border-[#E5E9EF]">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Log on Behalf of Requester (CRM)
+                <label className="block text-xs font-medium text-[#1C293A] mb-1">
+                  Log on Behalf of Requester
                 </label>
                 <select
                   value={requesterId}
                   onChange={(e) => setRequesterId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white"
+                  className={`${selectClassName} w-full`}
                 >
                   <option value="">Myself ({currentUser?.name})</option>
                   {requesters.map((r) => (
@@ -213,13 +220,13 @@ export function TicketCreateModal({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-medium text-[#1C293A] mb-1">
                   Intake Channel
                 </label>
                 <select
                   value={channel}
                   onChange={(e) => setChannel(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white"
+                  className={`${selectClassName} w-full`}
                 >
                   <option value="Web Portal">Web Portal</option>
                   <option value="Walk-In Desk">Walk-In Counter</option>
@@ -231,7 +238,7 @@ export function TicketCreateModal({
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <label className="block text-xs font-medium text-[#1C293A] mb-1.5">
               Issue Summary / Subject *
             </label>
             <input
@@ -240,39 +247,39 @@ export function TicketCreateModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Cannot connect to PresUniv Student Wi-Fi in B.308 Classroom"
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className={inputClassName}
             />
           </div>
 
           {/* Interactive KB Deflection */}
           {kbSuggestions.length > 0 && (
-            <div className="rounded-xl bg-indigo-50/70 border border-indigo-200 p-3.5 space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-indigo-800">
-                <BookOpen className="w-3.5 h-3.5" />
+            <div className="rounded-xl bg-[#F7F8FA] border border-[#C6A45C]/50 p-3.5 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#142B4F]">
+                <BookOpen className="w-3.5 h-3.5 text-[#C6A45C]" />
                 Suggested Self-Service Guides (click to expand before submitting)
               </div>
               {kbSuggestions.map((kb) => {
                 const isExpanded = expandedKbId === kb.id;
                 return (
-                  <div key={kb.id} className="bg-white rounded-lg p-3 border border-indigo-100 text-xs">
+                  <div key={kb.id} className="bg-white rounded-lg p-3 border border-[#E5E9EF] text-xs">
                     <button
                       type="button"
                       onClick={() => setExpandedKbId(isExpanded ? null : kb.id)}
                       className="w-full flex items-center justify-between text-left gap-2 cursor-pointer"
                     >
                       <div>
-                        <div className="font-semibold text-slate-800">{kb.title}</div>
-                        <div className="text-slate-600 mt-0.5">{kb.summary}</div>
+                        <div className="font-semibold text-[#1C293A]">{kb.title}</div>
+                        <div className="text-[#718096] mt-0.5">{kb.summary}</div>
                       </div>
                       {isExpanded ? (
-                        <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+                        <ChevronUp className="w-4 h-4 text-[#718096] shrink-0" />
                       ) : (
-                        <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                        <ChevronDown className="w-4 h-4 text-[#718096] shrink-0" />
                       )}
                     </button>
                     {isExpanded && (
-                      <div className="mt-2.5 pt-2.5 border-t border-slate-100 space-y-2">
-                        <div className="whitespace-pre-line text-slate-700 bg-slate-50 p-2.5 rounded-lg">
+                      <div className="mt-2.5 pt-2.5 border-t border-[#E5E9EF] space-y-2">
+                        <div className="whitespace-pre-line text-[#1C293A] bg-[#F7F8FA] p-2.5 rounded-lg">
                           {kb.content}
                         </div>
                         <button
@@ -299,13 +306,13 @@ export function TicketCreateModal({
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label className="block text-xs font-medium text-[#1C293A] mb-1.5">
                 Category *
               </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className={`${selectClassName} w-full py-2.5 text-sm`}
               >
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -316,13 +323,13 @@ export function TicketCreateModal({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label className="block text-xs font-medium text-[#1C293A] mb-1.5">
                 Priority / Urgency *
               </label>
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as TicketPriority)}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className={`${selectClassName} w-full py-2.5 text-sm`}
               >
                 <option value="Critical">Critical (Class / Exam Blocked)</option>
                 <option value="High">High (Urgent Work Impact)</option>
@@ -332,24 +339,24 @@ export function TicketCreateModal({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600">
-            <Clock className="w-4 h-4 text-indigo-500 shrink-0" />
+          <div className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#F7F8FA] border border-[#E5E9EF] text-xs text-[#718096]">
+            <Clock className="w-4 h-4 text-[#244B78] shrink-0" />
             <span>
-              <strong>SLA Target ({priority}):</strong> First response within{' '}
-              <strong>{SLA_PREVIEW[priority].response}</strong>, resolution within{' '}
-              <strong>{SLA_PREVIEW[priority].resolution}</strong>.
+              <strong className="text-[#1C293A]">SLA Target ({priority}):</strong> First response within{' '}
+              <strong className="text-[#1C293A]">{SLA_PREVIEW[priority].response}</strong>, resolution within{' '}
+              <strong className="text-[#1C293A]">{SLA_PREVIEW[priority].resolution}</strong>.
             </span>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label className="block text-xs font-medium text-[#1C293A] mb-1.5">
                 Affected Campus Service
               </label>
               <select
                 value={serviceId}
                 onChange={(e) => setServiceId(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#C6972C]"
+                className={`${selectClassName} w-full py-2.5 text-sm`}
               >
                 <option value="">— Other —</option>
                 {services.map((s) => (
@@ -361,7 +368,7 @@ export function TicketCreateModal({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label className="block text-xs font-medium text-[#1C293A] mb-1.5">
                 Building / Room
               </label>
               <input
@@ -369,13 +376,13 @@ export function TicketCreateModal({
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="e.g. B.308 Classroom / Theatre 1"
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#C6972C]"
+                className={inputClassName}
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <label className="block text-xs font-medium text-[#1C293A] mb-1.5">
               Detailed Description *
             </label>
             <textarea
@@ -384,25 +391,17 @@ export function TicketCreateModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Describe what happened, error messages seen, and steps already tried..."
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className={inputClassName}
             />
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-200">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-            >
+          <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#E5E9EF]">
+            <Button type="button" variant="secondary" onClick={onClose}>
               Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="px-5 py-2 rounded-xl bg-[#D4AF37] hover:bg-[#B08420] disabled:opacity-60 text-[#0B192C] text-sm font-bold cursor-pointer shadow-xs transition"
-            >
+            </Button>
+            <Button type="submit" variant="accent" disabled={submitting}>
               {submitting ? 'Submitting...' : 'Submit Ticket'}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

@@ -16,6 +16,7 @@ import {
 import { apiFetch } from '../lib/api';
 import type { CrmRequester, StaffMember, Ticket, User, UserRole } from '../types';
 import { PriorityBadge, StatusBadge, formatRelativeTime } from './Badges';
+import { Button, Card, LoadingState, PageHeader, inputClassName, selectClassName } from './ui';
 
 interface Props {
   currentUser: User;
@@ -196,65 +197,64 @@ export function CrmDirectory({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold text-[#0B192C] tracking-tight">
-          Campus Directory &amp; Staff Capacity
-        </h1>
+      <PageHeader
+        title="Campus Directory & Staff Capacity"
+        actions={
+          <div className="flex items-center gap-2.5">
+            <div className="inline-flex rounded-lg bg-[#F7F8FA] border border-[#E5E9EF] p-1">
+              <button
+                type="button"
+                onClick={() => setCrmTab('requesters')}
+                className={`px-3.5 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition ${
+                  crmTab === 'requesters'
+                    ? 'bg-white text-[#142B4F] shadow-2xs border border-[#E5E9EF]'
+                    : 'text-[#718096] hover:text-[#1C293A]'
+                }`}
+              >
+                <Users className="w-3.5 h-3.5" />
+                Requesters ({requesters.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setCrmTab('staff')}
+                className={`px-3.5 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition ${
+                  crmTab === 'staff'
+                    ? 'bg-white text-[#142B4F] shadow-2xs border border-[#E5E9EF]'
+                    : 'text-[#718096] hover:text-[#1C293A]'
+                }`}
+              >
+                <Wrench className="w-3.5 h-3.5" />
+                IT Support Staff ({staffList.length})
+              </button>
+            </div>
 
-        <div className="flex items-center gap-2.5">
-          <div className="inline-flex rounded-xl bg-slate-200/70 p-1">
-            <button
-              type="button"
-              onClick={() => setCrmTab('requesters')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-                crmTab === 'requesters' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
-              }`}
-            >
-              <Users className="w-3.5 h-3.5" />
-              Requesters ({requesters.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setCrmTab('staff')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-                crmTab === 'staff' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
-              }`}
-            >
-              <Wrench className="w-3.5 h-3.5" />
-              IT Support Staff ({staffList.length})
-            </button>
+            {crmTab === 'requesters' && (
+              <Button type="button" variant="primary" onClick={() => setShowAddModal(true)}>
+                <Plus className="w-4 h-4" />
+                Add Contact
+              </Button>
+            )}
           </div>
-
-          {crmTab === 'requesters' && (
-            <button
-              type="button"
-              onClick={() => setShowAddModal(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer shadow-xs"
-            >
-              <Plus className="w-4 h-4" />
-              Add Contact
-            </button>
-          )}
-        </div>
-      </div>
+        }
+      />
 
       {crmTab === 'requesters' ? (
         <>
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap gap-3 shadow-2xs">
+          <Card className="p-4 flex flex-wrap gap-3">
             <div className="relative flex-1 min-w-[220px]">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#718096] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by name, email, campus ID, or department..."
-                className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className={`${inputClassName} pl-9`}
               />
             </div>
             <select
               value={deptFilter}
               onChange={(e) => setDeptFilter(e.target.value)}
-              className="px-3 py-2 rounded-lg border border-slate-300 text-xs font-medium bg-white"
+              className={selectClassName}
             >
               <option value="All">All Departments</option>
               {departments.map((d) => (
@@ -263,23 +263,21 @@ export function CrmDirectory({
                 </option>
               ))}
             </select>
-          </div>
+          </Card>
 
           {loading ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">
-              Loading CRM contacts...
-            </div>
+            <LoadingState message="Loading campus contacts..." />
           ) : (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredRequesters.map((r) => (
-                <div
+                <Card
                   key={r.id}
                   onClick={() => openProfile(r.id)}
-                  className="bg-white rounded-2xl border border-slate-200 p-5 hover:border-indigo-300 transition cursor-pointer shadow-2xs space-y-4"
+                  className="p-5 space-y-4"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-sm shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-[#142B4F] text-[#E4D4AE] font-semibold flex items-center justify-center text-sm shrink-0">
                         {r.name
                           .split(' ')
                           .map((w) => w[0])
@@ -287,52 +285,52 @@ export function CrmDirectory({
                           .join('')}
                       </div>
                       <div>
-                        <div className="font-bold text-slate-900 text-sm">{r.name}</div>
-                        <div className="text-xs text-slate-500">
+                        <div className="font-semibold text-[#1C293A] text-sm">{r.name}</div>
+                        <div className="text-xs text-[#718096]">
                           {r.campus_id || 'Campus Member'}
                         </div>
                       </div>
                     </div>
                     {r.avg_csat && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800">
-                        <Star className="w-3 h-3 fill-amber-400 text-amber-500" />
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E4D4AE]/35 border border-[#C6A45C]/50 text-xs font-semibold text-[#142B4F]">
+                        <Star className="w-3 h-3 fill-[#C6A45C] text-[#C6A45C]" />
                         {r.avg_csat}
                       </span>
                     )}
                   </div>
 
-                  <div className="space-y-1.5 text-xs text-slate-600">
+                  <div className="space-y-1.5 text-xs text-[#718096]">
                     <div className="flex items-center gap-2">
-                      <Building2 className="w-3.5 h-3.5 text-slate-400" />
+                      <Building2 className="w-3.5 h-3.5" />
                       <span>{r.department}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Mail className="w-3.5 h-3.5 text-slate-400" />
+                      <Mail className="w-3.5 h-3.5" />
                       <span className="truncate">{r.email}</span>
                     </div>
                     {r.phone && (
                       <div className="flex items-center gap-2">
-                        <Phone className="w-3.5 h-3.5 text-slate-400" />
+                        <Phone className="w-3.5 h-3.5" />
                         <span>{r.phone}</span>
                       </div>
                     )}
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 text-center">
+                  <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[#E5E9EF] text-center">
                     <div>
-                      <div className="text-sm font-bold text-slate-900">{r.total_tickets}</div>
-                      <div className="text-[10px] text-slate-500">Total Tickets</div>
+                      <div className="text-sm font-semibold text-[#142B4F]">{r.total_tickets}</div>
+                      <div className="text-[10px] text-[#718096]">Total Tickets</div>
                     </div>
                     <div>
-                      <div className="text-sm font-bold text-amber-600">{r.open_tickets}</div>
-                      <div className="text-[10px] text-slate-500">Open</div>
+                      <div className="text-sm font-semibold text-amber-700">{r.open_tickets}</div>
+                      <div className="text-[10px] text-[#718096]">Open</div>
                     </div>
                     <div>
-                      <div className="text-sm font-bold text-emerald-600">{r.resolved_tickets}</div>
-                      <div className="text-[10px] text-slate-500">Resolved</div>
+                      <div className="text-sm font-semibold text-emerald-700">{r.resolved_tickets}</div>
+                      <div className="text-[10px] text-[#718096]">Resolved</div>
                     </div>
                   </div>
-                </div>
+                </Card>
               ))}
             </div>
           )}
@@ -341,13 +339,10 @@ export function CrmDirectory({
         /* IT Staff & Capacity Directory */
         <div className="grid md:grid-cols-2 gap-4">
           {staffList.map((st) => (
-            <div
-              key={st.id}
-              className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4"
-            >
+            <Card key={st.id} className="p-5 space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-slate-900 text-indigo-300 font-bold flex items-center justify-center text-sm shrink-0">
+                  <div className="w-11 h-11 rounded-xl bg-[#142B4F] text-[#E4D4AE] font-semibold flex items-center justify-center text-sm shrink-0">
                     {st.name
                       .split(' ')
                       .map((w) => w[0])
@@ -356,39 +351,39 @@ export function CrmDirectory({
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-slate-900 text-sm">{st.name}</span>
-                      <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">
+                      <span className="font-semibold text-[#1C293A] text-sm">{st.name}</span>
+                      <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded bg-[#244B78]/10 text-[#142B4F] border border-[#244B78]/20">
                         {st.role}
                       </span>
                     </div>
-                    <div className="text-xs text-slate-500">{st.specialization || st.department}</div>
-                    <div className="text-[11px] text-slate-400">{st.email}</div>
+                    <div className="text-xs text-[#718096]">{st.specialization || st.department}</div>
+                    <div className="text-[11px] text-[#718096]">{st.email}</div>
                   </div>
                 </div>
                 {st.avg_csat && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800">
-                    <Star className="w-3 h-3 fill-amber-400 text-amber-500" />
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#E4D4AE]/35 border border-[#C6A45C]/50 text-xs font-semibold text-[#142B4F]">
+                    <Star className="w-3 h-3 fill-[#C6A45C] text-[#C6A45C]" />
                     {st.avg_csat}
                   </span>
                 )}
               </div>
 
-              <div className="grid grid-cols-4 gap-2 pt-3 border-t border-slate-100 text-center">
-                <div className="bg-slate-50 rounded-lg p-2">
-                  <div className="text-base font-bold text-indigo-700">{st.active_workload}</div>
-                  <div className="text-[10px] text-slate-500">Active</div>
+              <div className="grid grid-cols-4 gap-2 pt-3 border-t border-[#E5E9EF] text-center">
+                <div className="bg-[#F7F8FA] rounded-lg p-2">
+                  <div className="text-base font-semibold text-[#142B4F]">{st.active_workload}</div>
+                  <div className="text-[10px] text-[#718096]">Active</div>
                 </div>
-                <div className="bg-slate-50 rounded-lg p-2">
-                  <div className="text-base font-bold text-rose-600">{st.urgent_count}</div>
-                  <div className="text-[10px] text-slate-500">Urgent</div>
+                <div className="bg-[#F7F8FA] rounded-lg p-2">
+                  <div className="text-base font-semibold text-rose-700">{st.urgent_count}</div>
+                  <div className="text-[10px] text-[#718096]">Urgent</div>
                 </div>
-                <div className="bg-slate-50 rounded-lg p-2">
-                  <div className="text-base font-bold text-amber-600">{st.in_progress_count}</div>
-                  <div className="text-[10px] text-slate-500">In Progress</div>
+                <div className="bg-[#F7F8FA] rounded-lg p-2">
+                  <div className="text-base font-semibold text-amber-700">{st.in_progress_count}</div>
+                  <div className="text-[10px] text-[#718096]">In Progress</div>
                 </div>
-                <div className="bg-slate-50 rounded-lg p-2">
-                  <div className="text-base font-bold text-emerald-600">{st.resolved_count}</div>
-                  <div className="text-[10px] text-slate-500">Resolved</div>
+                <div className="bg-[#F7F8FA] rounded-lg p-2">
+                  <div className="text-base font-semibold text-emerald-700">{st.resolved_count}</div>
+                  <div className="text-[10px] text-[#718096]">Resolved</div>
                 </div>
               </div>
 
@@ -461,7 +456,7 @@ export function CrmDirectory({
                   )}
                 </div>
               )}
-            </div>
+            </Card>
           ))}
         </div>
       )}

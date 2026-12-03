@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BookOpen, Search, ThumbsUp, Eye, Plus, X } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import type { KbArticle, User } from '../types';
+import { Button, Card, EmptyState, PageHeader, inputClassName, selectClassName } from './ui';
 
 interface Props {
   currentUser?: User | null;
@@ -85,32 +86,27 @@ export function KnowledgeBaseView({ currentUser, onNotify }: Props) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold text-[#0B192C] tracking-tight">
-          Self-Service Knowledge Base
-        </h1>
+      <PageHeader
+        title="Self-Service Knowledge Base"
+        actions={
+          isStaffOrAdmin && (
+            <Button type="button" variant="accent" onClick={() => setShowCreate(true)}>
+              <Plus className="w-4 h-4" />
+              Publish KB Guide
+            </Button>
+          )
+        }
+      />
 
-        {isStaffOrAdmin && (
-          <button
-            type="button"
-            onClick={() => setShowCreate(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#D4AF37] hover:bg-[#B08420] text-[#0B192C] text-sm font-bold cursor-pointer shadow-sm transition"
-          >
-            <Plus className="w-4 h-4" />
-            Publish KB Guide
-          </button>
-        )}
-      </div>
-
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-2xs">
+      <Card className="p-4 space-y-3">
         <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#718096] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search guides (e.g. PresUniv Wi-Fi, PUIS, eCampus, Projector)..."
-            className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#C6972C]"
+            className={`${inputClassName} pl-9`}
           />
         </div>
         <div className="flex flex-wrap gap-2">
@@ -119,72 +115,71 @@ export function KnowledgeBaseView({ currentUser, onNotify }: Props) {
               key={cat}
               type="button"
               onClick={() => setCategory(cat)}
-              className={`px-3 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
+              className={`px-3 py-1 rounded-full text-xs font-medium transition cursor-pointer ${
                 category === cat
-                  ? 'bg-[#0B192C] text-[#D4AF37]'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  ? 'bg-[#142B4F] text-[#E4D4AE]'
+                  : 'bg-[#F7F8FA] border border-[#E5E9EF] text-[#718096] hover:text-[#1C293A]'
               }`}
             >
               {cat}
             </button>
           ))}
         </div>
-      </div>
+      </Card>
 
       <div className="space-y-4">
         {articles.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">
-            No Knowledge Base articles match your search.
-          </div>
+          <EmptyState
+            icon={<BookOpen className="w-8 h-8" />}
+            title="No Knowledge Base articles match your search"
+            description="Try a different keyword or select another category."
+          />
         ) : (
           articles.map((art) => {
             const isOpen = expandedId === art.id;
             return (
-              <div
-                key={art.id}
-                className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs transition hover:border-indigo-200"
-              >
+              <Card key={art.id} className="p-5 hover:border-[#244B78]/40 transition">
                 <div
                   onClick={() => setExpandedId(isOpen ? null : art.id)}
                   className="cursor-pointer flex items-start justify-between gap-4"
                 >
                   <div className="space-y-1">
-                    <span className="inline-block px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[11px] font-semibold">
+                    <span className="inline-block px-2 py-0.5 rounded bg-[#F7F8FA] border border-[#E5E9EF] text-[#142B4F] text-[11px] font-medium">
                       {art.category}
                     </span>
-                    <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                      <BookOpen className="w-4 h-4 text-indigo-500 shrink-0" />
+                    <h3 className="text-sm font-semibold text-[#1C293A] flex items-center gap-2">
+                      <BookOpen className="w-4 h-4 text-[#244B78] shrink-0" />
                       {art.title}
                     </h3>
-                    <p className="text-sm text-slate-600">{art.summary}</p>
+                    <p className="text-xs text-[#718096]">{art.summary}</p>
                   </div>
-                  <div className="text-xs text-slate-400 shrink-0 flex items-center gap-3">
+                  <div className="text-xs text-[#718096] shrink-0 flex items-center gap-3">
                     <span className="inline-flex items-center gap-1">
                       <Eye className="w-3.5 h-3.5" /> {art.views}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-emerald-600 font-semibold">
+                    <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
                       <ThumbsUp className="w-3.5 h-3.5" /> {art.helpful_count}
                     </span>
                   </div>
                 </div>
 
                 {isOpen && (
-                  <div className="mt-4 pt-4 border-t border-slate-100 space-y-4">
-                    <div className="text-sm text-slate-800 whitespace-pre-line leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-200">
+                  <div className="mt-4 pt-4 border-t border-[#E5E9EF] space-y-4">
+                    <div className="text-sm text-[#1C293A] whitespace-pre-line leading-relaxed bg-[#F7F8FA] p-4 rounded-lg border border-[#E5E9EF]">
                       {art.content}
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-slate-400">
+                      <span className="text-xs text-[#718096]">
                         Maintained by {art.author_name || 'Campus IT Helpdesk'}
                       </span>
                       <button
                         type="button"
                         disabled={votedIds.has(art.id)}
                         onClick={() => handleHelpful(art.id)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition ${
                           votedIds.has(art.id)
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700'
+                            ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+                            : 'bg-[#F7F8FA] border border-[#E5E9EF] hover:border-[#244B78]/40 text-[#142B4F]'
                         }`}
                       >
                         <ThumbsUp className="w-3.5 h-3.5" />
@@ -193,7 +188,7 @@ export function KnowledgeBaseView({ currentUser, onNotify }: Props) {
                     </div>
                   </div>
                 )}
-              </div>
+              </Card>
             );
           })
         )}

@@ -20,13 +20,22 @@ import {
   formatRelativeTime,
   formatSlaCountdown,
 } from './Badges';
+import {
+  Button,
+  Card,
+  EmptyState,
+  LoadingState,
+  PageHeader,
+  inputClassName,
+  selectClassName,
+} from './ui';
 
 interface Props {
   currentUser: User;
   initialFilter?: { status?: string; sla_status?: string; assigned_to?: string };
   refreshKey: number;
   onSelectTicket: (id: number) => void;
-  onOpenCreate: () => void;
+  onOpenCreate: (category?: string) => void;
   onTicketMutated: () => void;
   onNotify?: (type: 'success' | 'error' | 'info', msg: string) => void;
 }
@@ -209,51 +218,48 @@ export function TicketsWorkspace({
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#0B192C] tracking-tight">
-            {isStaffOrAdmin ? 'Support Ticket Queue & Kanban' : 'My Support Requests'}
-          </h1>
-        </div>
+      <PageHeader
+        title={isStaffOrAdmin ? 'Support Ticket Queue & Kanban' : 'My Support Requests'}
+        actions={
+          <div className="flex items-center gap-2.5">
+            {isStaffOrAdmin && (
+              <div className="inline-flex rounded-lg bg-[#F7F8FA] border border-[#E5E9EF] p-1">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('list')}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition ${
+                    viewMode === 'list'
+                      ? 'bg-white text-[#142B4F] shadow-2xs border border-[#E5E9EF]'
+                      : 'text-[#718096] hover:text-[#1C293A]'
+                  }`}
+                >
+                  <LayoutList className="w-3.5 h-3.5" />
+                  List
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('kanban')}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition ${
+                    viewMode === 'kanban'
+                      ? 'bg-white text-[#142B4F] shadow-2xs border border-[#E5E9EF]'
+                      : 'text-[#718096] hover:text-[#1C293A]'
+                  }`}
+                >
+                  <Columns3 className="w-3.5 h-3.5" />
+                  Kanban
+                </button>
+              </div>
+            )}
 
-        <div className="flex items-center gap-2.5">
-          {isStaffOrAdmin && (
-            <div className="inline-flex rounded-xl bg-slate-200/70 p-1">
-              <button
-                type="button"
-                onClick={() => setViewMode('list')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition ${
-                  viewMode === 'list' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
-                }`}
-              >
-                <LayoutList className="w-3.5 h-3.5" />
-                List
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('kanban')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition ${
-                  viewMode === 'kanban' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
-                }`}
-              >
-                <Columns3 className="w-3.5 h-3.5" />
-                Kanban
-              </button>
-            </div>
-          )}
-
-          {currentUser.role === 'requester' && (
-            <button
-              type="button"
-              onClick={onOpenCreate}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#D4AF37] hover:bg-[#B08420] text-[#0B192C] text-sm font-bold cursor-pointer shadow-sm transition"
-            >
-              <Plus className="w-4 h-4" />
-              Submit Ticket
-            </button>
-          )}
-        </div>
-      </div>
+            {currentUser.role === 'requester' && (
+              <Button type="button" variant="accent" onClick={() => onOpenCreate()}>
+                <Plus className="w-4 h-4" />
+                Submit Ticket
+              </Button>
+            )}
+          </div>
+        }
+      />
 
       {/* Staff Quick Queue Views */}
       {isStaffOrAdmin && (
@@ -299,10 +305,10 @@ export function TicketsWorkspace({
                 key={pill.label}
                 type="button"
                 onClick={pill.action}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+                className={`px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer ${
                   pill.active
-                    ? 'bg-[#0B192C] text-[#D4AF37] shadow-2xs'
-                    : 'bg-white border border-slate-200 text-slate-600 hover:border-[#C6972C]'
+                    ? 'bg-[#142B4F] text-[#E4D4AE] border border-[#142B4F] shadow-2xs'
+                    : 'bg-white border border-[#E5E9EF] text-[#718096] hover:border-[#244B78]/40 hover:text-[#1C293A]'
                 }`}
               >
                 {pill.label}
@@ -325,22 +331,22 @@ export function TicketsWorkspace({
       )}
 
       {/* Filters Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center gap-3 shadow-2xs">
+      <Card className="p-4 flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#718096] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search ticket key, title, or requester..."
-            className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className={`${inputClassName} pl-9`}
           />
         </div>
 
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-3 py-2 rounded-lg border border-slate-300 text-xs font-medium bg-white"
+          className={selectClassName}
         >
           <option value="All">All Statuses</option>
           <option value="Unresolved">Unresolved Only</option>
@@ -355,7 +361,7 @@ export function TicketsWorkspace({
         <select
           value={priorityFilter}
           onChange={(e) => setPriorityFilter(e.target.value)}
-          className="px-3 py-2 rounded-lg border border-slate-300 text-xs font-medium bg-white"
+          className={selectClassName}
         >
           <option value="All">All Priorities</option>
           <option value="Critical">Critical</option>
@@ -367,7 +373,7 @@ export function TicketsWorkspace({
         <select
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
-          className="px-3 py-2 rounded-lg border border-slate-300 text-xs font-medium bg-white"
+          className={selectClassName}
         >
           <option value="All">All Categories</option>
           <option value="Network & Wi-Fi">Network &amp; Wi-Fi</option>
@@ -382,7 +388,7 @@ export function TicketsWorkspace({
             <select
               value={assignedFilter}
               onChange={(e) => setAssignedFilter(e.target.value)}
-              className="px-3 py-2 rounded-lg border border-slate-300 text-xs font-medium bg-white"
+              className={selectClassName}
             >
               <option value="All">All Assignees</option>
               <option value="me">Assigned to Me</option>
@@ -397,7 +403,7 @@ export function TicketsWorkspace({
             <select
               value={slaFilter}
               onChange={(e) => setSlaFilter(e.target.value)}
-              className="px-3 py-2 rounded-lg border border-slate-300 text-xs font-medium bg-white"
+              className={selectClassName}
             >
               <option value="All">All SLA States</option>
               <option value="breached">Breached</option>
@@ -408,30 +414,74 @@ export function TicketsWorkspace({
           </>
         )}
 
+        {!isStaffOrAdmin && (
+          <div className="flex flex-wrap items-center gap-1.5 ml-auto">
+            <button
+              type="button"
+              onClick={() => setStatusFilter(statusFilter === 'Unresolved' ? 'All' : 'Unresolved')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer ${
+                statusFilter === 'Unresolved'
+                  ? 'bg-[#142B4F] text-[#E4D4AE] border-[#142B4F]'
+                  : 'bg-[#F7F8FA] text-[#1C293A] border-[#E5E9EF] hover:border-[#244B78]/40'
+              }`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-[#244B78]" />
+              Active: {tickets.filter((t) => t.status !== 'Resolved' && t.status !== 'Closed').length}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setStatusFilter(statusFilter === 'Waiting on User' ? 'All' : 'Waiting on User')
+              }
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer ${
+                statusFilter === 'Waiting on User'
+                  ? 'bg-[#C6A45C] text-[#142B4F] border-[#C6A45C]'
+                  : 'bg-[#F7F8FA] text-[#1C293A] border-[#E5E9EF] hover:border-[#C6A45C]'
+              }`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-[#C6A45C]" />
+              Awaiting Reply: {tickets.filter((t) => t.status === 'Waiting on User').length}
+            </button>
+            <button
+              type="button"
+              onClick={() => setStatusFilter(statusFilter === 'Resolved' ? 'All' : 'Resolved')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer ${
+                statusFilter === 'Resolved'
+                  ? 'bg-emerald-700 text-white border-emerald-700'
+                  : 'bg-[#F7F8FA] text-[#1C293A] border-[#E5E9EF] hover:border-emerald-400'
+              }`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              Resolved:{' '}
+              {tickets.filter((t) => t.status === 'Resolved' && t.csat_rating === null).length}
+            </button>
+          </div>
+        )}
+
         {hasActiveFilter && (
           <button
             type="button"
             onClick={clearFilters}
-            className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-medium text-[#718096] hover:text-rose-600 hover:bg-rose-50 cursor-pointer transition"
           >
             <X className="w-3.5 h-3.5" />
             Clear
           </button>
         )}
-      </div>
+      </Card>
 
       {/* Bulk Triage Toolbar */}
       {isStaffOrAdmin && viewMode === 'list' && selectedIds.size > 0 && (
-        <div className="bg-[#0B192C] text-white rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-md border border-[#132743]">
+        <div className="bg-[#142B4F] text-white rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm border border-[#244B78]">
           <div className="flex items-center gap-2 text-xs font-semibold">
-            <CheckSquare className="w-4 h-4 text-[#D4AF37]" />
+            <CheckSquare className="w-4 h-4 text-[#C6A45C]" />
             {selectedIds.size} ticket(s) selected
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <select
               value={bulkStatus}
               onChange={(e) => setBulkStatus(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
+              className="px-2.5 py-1.5 rounded-lg bg-[#244B78] border border-[#244B78] text-xs text-white"
             >
               <option value="">Set Status...</option>
               <option value="Triaged">Triaged</option>
@@ -443,7 +493,7 @@ export function TicketsWorkspace({
             <select
               value={bulkAssignee}
               onChange={(e) => setBulkAssignee(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
+              className="px-2.5 py-1.5 rounded-lg bg-[#244B78] border border-[#244B78] text-xs text-white"
             >
               <option value="">Assign Agent...</option>
               <option value="unassign">Unassigned</option>
@@ -453,18 +503,18 @@ export function TicketsWorkspace({
                 </option>
               ))}
             </select>
-            <button
+            <Button
               type="button"
+              variant="accent"
               disabled={bulkApplying || (!bulkStatus && !bulkAssignee)}
               onClick={handleBulkApply}
-              className="px-3.5 py-1.5 rounded-lg bg-indigo-500 hover:bg-indigo-400 disabled:opacity-40 text-xs font-semibold cursor-pointer"
             >
               {bulkApplying ? 'Applying...' : 'Apply Bulk Update'}
-            </button>
+            </Button>
             <button
               type="button"
               onClick={() => setSelectedIds(new Set())}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs cursor-pointer"
+              className="px-2.5 py-1.5 rounded-lg bg-[#244B78]/60 hover:bg-[#244B78] text-xs cursor-pointer transition"
             >
               Cancel
             </button>
@@ -472,83 +522,36 @@ export function TicketsWorkspace({
         </div>
       )}
 
-      {/* Requester Quick Summary Strip */}
-      {!isStaffOrAdmin && !loading && (
-        <div className="grid sm:grid-cols-3 gap-3">
-          <button
-            type="button"
-            onClick={() => setStatusFilter('Unresolved')}
-            className="text-left bg-white rounded-2xl border border-slate-200 hover:border-indigo-300 p-4 shadow-2xs transition cursor-pointer"
-          >
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Active Requests
-            </div>
-            <div className="text-2xl font-bold text-slate-900 mt-1">
-              {tickets.filter((t) => t.status !== 'Resolved' && t.status !== 'Closed').length}
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5">Currently being handled by IT</div>
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter('Waiting on User')}
-            className="text-left bg-white rounded-2xl border border-slate-200 hover:border-purple-300 p-4 shadow-2xs transition cursor-pointer"
-          >
-            <div className="text-[11px] font-bold uppercase tracking-wider text-purple-600">
-              Needs Your Reply
-            </div>
-            <div className="text-2xl font-bold text-purple-700 mt-1">
-              {tickets.filter((t) => t.status === 'Waiting on User').length}
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5">Awaiting requester confirmation</div>
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter('Resolved')}
-            className="text-left bg-white rounded-2xl border border-slate-200 hover:border-emerald-300 p-4 shadow-2xs transition cursor-pointer"
-          >
-            <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-600">
-              Resolved &amp; Rate CSAT
-            </div>
-            <div className="text-2xl font-bold text-emerald-700 mt-1">
-              {tickets.filter((t) => t.status === 'Resolved' && t.csat_rating === null).length}
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5">Ready for confirmation or rating</div>
-          </button>
-        </div>
-      )}
-
       {/* Content */}
       {loading ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-sm text-slate-500">
-          Loading tickets...
-        </div>
+        <LoadingState message="Loading tickets..." />
       ) : tickets.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-2">
-          <AlertCircle className="w-8 h-8 text-slate-300 mx-auto" />
-          <p className="text-sm font-semibold text-slate-700">
-            {hasActiveFilter
+        <EmptyState
+          icon={<AlertCircle className="w-8 h-8" />}
+          title={
+            hasActiveFilter
               ? 'No tickets match your current filters'
-              : 'No support tickets found'}
-          </p>
-          <p className="text-xs text-slate-500">
-            {hasActiveFilter
+              : 'No support tickets found'
+          }
+          description={
+            hasActiveFilter
               ? 'Try clearing your search or status filters.'
-              : 'Submit a new support ticket to get started.'}
-          </p>
-        </div>
+              : 'Submit a new support ticket to get started.'
+          }
+        />
       ) : viewMode === 'list' ? (
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
+        <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <tr className="bg-[#F7F8FA] border-b border-[#E5E9EF] text-[11px] font-semibold uppercase tracking-wider text-[#718096]">
                   {isStaffOrAdmin && (
                     <th className="py-3 pl-4 pr-2 w-8">
                       <input
                         type="checkbox"
                         checked={tickets.length > 0 && selectedIds.size === tickets.length}
                         onChange={toggleSelectAll}
-                        className="rounded border-slate-300 text-indigo-600 cursor-pointer"
+                        className="rounded border-[#E5E9EF] text-[#142B4F] cursor-pointer"
                         aria-label="Select all tickets"
                       />
                     </th>
@@ -563,13 +566,13 @@ export function TicketsWorkspace({
                   <th className="py-3 px-4">Updated</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
+              <tbody className="divide-y divide-[#E5E9EF] text-sm">
                 {tickets.map((t) => (
                   <tr
                     key={t.id}
                     onClick={() => onSelectTicket(t.id)}
-                    className={`hover:bg-indigo-50/40 transition cursor-pointer ${
-                      selectedIds.has(t.id) ? 'bg-indigo-50/50' : ''
+                    className={`hover:bg-[#F7F8FA] transition cursor-pointer ${
+                      selectedIds.has(t.id) ? 'bg-[#E4D4AE]/20' : ''
                     }`}
                   >
                     {isStaffOrAdmin && (
@@ -581,21 +584,21 @@ export function TicketsWorkspace({
                           type="checkbox"
                           checked={selectedIds.has(t.id)}
                           onChange={() => toggleSelectOne(t.id)}
-                          className="rounded border-slate-300 text-indigo-600 cursor-pointer"
+                          className="rounded border-[#E5E9EF] text-[#142B4F] cursor-pointer"
                           aria-label={`Select ${t.ticket_key}`}
                         />
                       </td>
                     )}
                     <td className="py-3.5 px-4 max-w-xs">
-                      <div className="font-mono text-[11px] font-bold text-indigo-600">
+                      <div className="font-mono text-[11px] font-semibold text-[#142B4F]">
                         {t.ticket_key}
                       </div>
-                      <div className="font-semibold text-slate-900 truncate">{t.title}</div>
+                      <div className="font-medium text-[#1C293A] truncate">{t.title}</div>
                       {t.location && (
-                        <div className="text-[11px] text-slate-400 truncate">{t.location}</div>
+                        <div className="text-[11px] text-[#718096] truncate">{t.location}</div>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap">
+                    <td className="py-3.5 px-4 text-xs text-[#718096] whitespace-nowrap">
                       {t.category}
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap">
@@ -606,34 +609,34 @@ export function TicketsWorkspace({
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <SlaBadge sla={t.sla_status} />
-                      <div className="text-[10px] text-slate-500 mt-1">
+                      <div className="text-[10px] text-[#718096] mt-1">
                         {formatSlaCountdown(t.sla_resolution_due, t.status, t.sla_status)}
                       </div>
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap">
-                      <div className="text-xs font-medium text-slate-800">{t.requester_name}</div>
-                      <div className="text-[11px] text-slate-400">{t.requester_department}</div>
+                      <div className="text-xs font-medium text-[#1C293A]">{t.requester_name}</div>
+                      <div className="text-[11px] text-[#718096]">{t.requester_department}</div>
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap text-xs">
                       {t.assignee_name ? (
-                        <span className="inline-flex items-center gap-1.5 text-slate-700 font-medium">
-                          <UserIcon className="w-3.5 h-3.5 text-slate-400" />
+                        <span className="inline-flex items-center gap-1.5 text-[#1C293A] font-medium">
+                          <UserIcon className="w-3.5 h-3.5 text-[#718096]" />
                           {t.assignee_name}
                         </span>
                       ) : isStaffOrAdmin ? (
                         <button
                           type="button"
                           onClick={(e) => handleAssignToMe(e, t.id)}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-50 hover:bg-indigo-50 text-rose-700 hover:text-indigo-700 font-semibold text-[11px] border border-rose-200 hover:border-indigo-200 transition cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E4D4AE]/40 hover:bg-[#C6A45C]/30 text-[#142B4F] font-medium text-[11px] border border-[#C6A45C]/50 transition cursor-pointer"
                         >
                           <UserPlus className="w-3 h-3" />
                           Assign to Me
                         </button>
                       ) : (
-                        <span className="text-slate-400">Pending Triage</span>
+                        <span className="text-[#718096]">Pending Triage</span>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap text-xs text-slate-500">
+                    <td className="py-3.5 px-4 whitespace-nowrap text-xs text-[#718096]">
                       <span className="inline-flex items-center gap-1">
                         <Clock className="w-3 h-3" />
                         {formatRelativeTime(t.updated_at)}
@@ -644,7 +647,7 @@ export function TicketsWorkspace({
               </tbody>
             </table>
           </div>
-        </div>
+        </Card>
       ) : (
         /* Kanban Board View with Drag-and-Drop */
         <div
@@ -674,17 +677,17 @@ export function TicketsWorkspace({
                     setDraggedTicketId(null);
                   }
                 }}
-                className={`rounded-2xl border p-3 flex flex-col min-h-[420px] transition ${
+                className={`rounded-xl border p-3 flex flex-col min-h-[420px] transition ${
                   isDropTarget
-                    ? 'bg-indigo-50/80 border-indigo-400 ring-2 ring-indigo-200'
-                    : 'bg-slate-100/80 border-slate-200'
+                    ? 'bg-[#E4D4AE]/25 border-[#C6A45C] ring-2 ring-[#C6A45C]/30'
+                    : 'bg-[#F7F8FA] border-[#E5E9EF]'
                 }`}
               >
                 <div className="flex items-center justify-between px-1 mb-3">
-                  <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                  <span className="text-xs font-semibold text-[#1C293A] uppercase tracking-wider">
                     {col}
                   </span>
-                  <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-white border border-[#E5E9EF] text-[#718096]">
                     {colTickets.length}
                   </span>
                 </div>
@@ -700,28 +703,28 @@ export function TicketsWorkspace({
                         setDragOverCol(null);
                       }}
                       onClick={() => onSelectTicket(t.id)}
-                      className={`bg-white rounded-xl border border-slate-200 p-3 shadow-2xs hover:border-indigo-300 transition cursor-pointer space-y-2 ${
+                      className={`bg-white rounded-xl border border-[#E5E9EF] p-3 shadow-[0_1px_2px_rgba(20,43,79,0.04)] hover:border-[#244B78]/40 transition cursor-pointer space-y-2 ${
                         draggedTicketId === t.id ? 'opacity-50 scale-[0.98]' : ''
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
-                        <span className="font-mono text-[10px] font-bold text-indigo-600">
+                        <span className="font-mono text-[10px] font-semibold text-[#142B4F]">
                           {t.ticket_key}
                         </span>
                         <PriorityBadge priority={t.priority} />
                       </div>
-                      <div className="text-xs font-semibold text-slate-900 line-clamp-2">
+                      <div className="text-xs font-medium text-[#1C293A] line-clamp-2">
                         {t.title}
                       </div>
-                      <div className="flex items-center justify-between text-[11px] text-slate-500">
+                      <div className="flex items-center justify-between text-[11px] text-[#718096]">
                         <span className="truncate">{t.assignee_name || 'Unassigned'}</span>
                         <SlaBadge sla={t.sla_status} />
                       </div>
-                      <div className="text-[10px] text-slate-400">
+                      <div className="text-[10px] text-[#718096]">
                         SLA: {formatSlaCountdown(t.sla_resolution_due, t.status, t.sla_status)}
                       </div>
                       <div
-                        className="pt-2 border-t border-slate-100"
+                        className="pt-2 border-t border-[#E5E9EF]"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <select
@@ -729,7 +732,7 @@ export function TicketsWorkspace({
                           onChange={(e) =>
                             handleQuickMoveStatus(t.id, e.target.value as TicketStatus)
                           }
-                          className="w-full text-[11px] px-2 py-1 rounded border border-slate-200 bg-slate-50 text-slate-700"
+                          className="w-full text-[11px] px-2 py-1 rounded border border-[#E5E9EF] bg-[#F7F8FA] text-[#1C293A]"
                         >
                           {BASE_KANBAN_COLUMNS.map((s) => (
                             <option key={s} value={s}>

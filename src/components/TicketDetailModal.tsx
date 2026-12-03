@@ -227,17 +227,17 @@ export function TicketDetailModal({
   const currentStepIdx = ticket ? STATUS_FLOW.indexOf(ticket.status) : 0;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-fade-in">
+      <div className="bg-white rounded-xl shadow-2xl border border-[#E5E9EF] w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-4 bg-white">
+        <div className="px-6 py-4 border-b border-[#E5E9EF] flex items-start justify-between gap-4 bg-white">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-1.5">
               <button
                 type="button"
                 onClick={copyTicketKey}
                 title="Copy Ticket ID"
-                className="inline-flex items-center gap-1 font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 cursor-pointer transition"
+                className="inline-flex items-center gap-1 font-mono text-xs font-semibold px-2 py-0.5 rounded bg-[#F7F8FA] border border-[#E5E9EF] hover:border-[#244B78]/40 text-[#142B4F] cursor-pointer transition"
               >
                 {ticket?.ticket_key || `#${ticketId}`}
                 <Copy className="w-3 h-3 opacity-60" />
@@ -246,35 +246,35 @@ export function TicketDetailModal({
               {ticket && <PriorityBadge priority={ticket.priority} />}
               {ticket && <SlaBadge sla={ticket.sla_status} />}
             </div>
-            <h2 className="text-lg font-bold text-slate-900 truncate">
+            <h2 className="text-base font-semibold text-[#1C293A] truncate">
               {loading ? 'Loading ticket...' : ticket?.title}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer shrink-0"
+            className="p-2 rounded-lg text-[#718096] hover:text-[#1C293A] hover:bg-[#F7F8FA] cursor-pointer shrink-0 transition"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {error && (
-          <div className="mx-6 mt-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+          <div className="mx-6 mt-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             {error}
           </div>
         )}
 
         {loading || !ticket ? (
-          <div className="p-12 text-center text-slate-500 text-sm">Loading ticket details...</div>
+          <div className="p-12 text-center text-[#718096] text-sm">Loading ticket details...</div>
         ) : (
-          <div className="flex-1 overflow-y-auto grid lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+          <div className="flex-1 overflow-y-auto grid lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-[#E5E9EF]">
             {/* Main Left Column */}
             <div className="lg:col-span-2 p-6 space-y-6">
               {/* Visual Status Progress Stepper */}
-              <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-3">
+              <div className="bg-[#F7F8FA] rounded-xl p-4 border border-[#E5E9EF]">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#718096] mb-3">
                   Ticket Resolution Progress
                 </div>
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
@@ -284,12 +284,12 @@ export function TicketDetailModal({
                     return (
                       <div key={step} className="flex flex-col items-center text-center">
                         <div
-                          className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold mb-1 ${
+                          className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold mb-1 ${
                             active
-                              ? 'bg-indigo-600 text-white ring-4 ring-indigo-100'
+                              ? 'bg-[#142B4F] text-white ring-4 ring-[#E4D4AE]'
                               : reached
                                 ? 'bg-emerald-500 text-white'
-                                : 'bg-slate-200 text-slate-500'
+                                : 'bg-[#E5E9EF] text-[#718096]'
                           }`}
                         >
                           {reached && !active ? <CheckCircle2 className="w-3.5 h-3.5" /> : idx + 1}
@@ -297,10 +297,10 @@ export function TicketDetailModal({
                         <span
                           className={`text-[11px] leading-tight ${
                             active
-                              ? 'font-bold text-indigo-700'
+                              ? 'font-semibold text-[#142B4F]'
                               : reached
-                                ? 'font-medium text-slate-700'
-                                : 'text-slate-400'
+                                ? 'font-medium text-[#1C293A]'
+                                : 'text-[#718096]'
                           }`}
                         >
                           {step}
@@ -413,14 +413,14 @@ export function TicketDetailModal({
 
               {/* Tabs: Conversation vs Audit History */}
               <div>
-                <div className="flex items-center gap-4 border-b border-slate-200 mb-4">
+                <div className="flex items-center gap-4 border-b border-[#E5E9EF] mb-4">
                   <button
                     type="button"
                     onClick={() => setActiveTab('conversation')}
-                    className={`pb-2.5 text-sm font-semibold border-b-2 flex items-center gap-1.5 cursor-pointer ${
+                    className={`pb-2.5 text-sm font-semibold border-b-2 flex items-center gap-1.5 cursor-pointer transition ${
                       activeTab === 'conversation'
-                        ? 'border-indigo-600 text-indigo-600'
-                        : 'border-transparent text-slate-500 hover:text-slate-700'
+                        ? 'border-[#C6A45C] text-[#142B4F]'
+                        : 'border-transparent text-[#718096] hover:text-[#1C293A]'
                     }`}
                   >
                     <MessageSquare className="w-4 h-4" />
@@ -429,10 +429,10 @@ export function TicketDetailModal({
                   <button
                     type="button"
                     onClick={() => setActiveTab('history')}
-                    className={`pb-2.5 text-sm font-semibold border-b-2 flex items-center gap-1.5 cursor-pointer ${
+                    className={`pb-2.5 text-sm font-semibold border-b-2 flex items-center gap-1.5 cursor-pointer transition ${
                       activeTab === 'history'
-                        ? 'border-indigo-600 text-indigo-600'
-                        : 'border-transparent text-slate-500 hover:text-slate-700'
+                        ? 'border-[#C6A45C] text-[#142B4F]'
+                        : 'border-transparent text-[#718096] hover:text-[#1C293A]'
                     }`}
                   >
                     <History className="w-4 h-4" />
@@ -443,7 +443,7 @@ export function TicketDetailModal({
                 {activeTab === 'conversation' ? (
                   <div className="space-y-4">
                     {comments.length === 0 ? (
-                      <p className="text-sm text-slate-400 py-4 text-center">
+                      <p className="text-sm text-[#718096] py-4 text-center">
                         No replies yet. Start the conversation below.
                       </p>
                     ) : (
@@ -455,32 +455,32 @@ export function TicketDetailModal({
                               key={c.id}
                               className={`p-4 rounded-xl border ${
                                 internal
-                                  ? 'bg-amber-50/70 border-amber-200'
+                                  ? 'bg-[#E4D4AE]/25 border-[#C6A45C]/50'
                                   : c.author_role === 'requester'
-                                    ? 'bg-white border-slate-200'
-                                    : 'bg-indigo-50/40 border-indigo-100'
+                                    ? 'bg-white border-[#E5E9EF]'
+                                    : 'bg-[#F7F8FA] border-[#244B78]/20'
                               }`}
                             >
                               <div className="flex items-center justify-between gap-2 mb-1.5">
                                 <div className="flex items-center gap-2">
-                                  <span className="text-xs font-bold text-slate-900">
+                                  <span className="text-xs font-semibold text-[#1C293A]">
                                     {c.author_name}
                                   </span>
-                                  <span className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                                  <span className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-[#F7F8FA] border border-[#E5E9EF] text-[#718096]">
                                     {c.author_role}
                                   </span>
                                   {internal && (
-                                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-amber-200/70 text-amber-900">
+                                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded bg-[#E4D4AE] text-[#142B4F]">
                                       <Lock className="w-3 h-3" />
                                       Internal Staff Note
                                     </span>
                                   )}
                                 </div>
-                                <span className="text-[11px] text-slate-400">
+                                <span className="text-[11px] text-[#718096]">
                                   {formatRelativeTime(c.created_at)}
                                 </span>
                               </div>
-                              <p className="text-sm text-slate-800 whitespace-pre-line">{c.body}</p>
+                              <p className="text-sm text-[#1C293A] whitespace-pre-line">{c.body}</p>
                             </div>
                           );
                         })}
@@ -490,7 +490,7 @@ export function TicketDetailModal({
                     {/* Reply Box */}
                     <form
                       onSubmit={handleAddComment}
-                      className="rounded-xl border border-slate-200 p-4 bg-slate-50/70 space-y-3"
+                      className="rounded-xl border border-[#E5E9EF] p-4 bg-[#F7F8FA] space-y-3"
                     >
                       {isStaffOrAdmin && (
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -498,10 +498,10 @@ export function TicketDetailModal({
                             <button
                               type="button"
                               onClick={() => setIsInternal(false)}
-                              className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer ${
+                              className={`px-3 py-1 rounded-md text-xs font-medium cursor-pointer transition ${
                                 !isInternal
-                                  ? 'bg-indigo-600 text-white'
-                                  : 'bg-white text-slate-600 border border-slate-200'
+                                  ? 'bg-[#142B4F] text-white'
+                                  : 'bg-white text-[#718096] border border-[#E5E9EF]'
                               }`}
                             >
                               Public Reply
@@ -509,10 +509,10 @@ export function TicketDetailModal({
                             <button
                               type="button"
                               onClick={() => setIsInternal(true)}
-                              className={`px-3 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                              className={`px-3 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1 cursor-pointer transition ${
                                 isInternal
-                                  ? 'bg-amber-600 text-white'
-                                  : 'bg-white text-slate-600 border border-slate-200'
+                                  ? 'bg-[#C6A45C] text-[#142B4F] font-semibold'
+                                  : 'bg-white text-[#718096] border border-[#E5E9EF]'
                               }`}
                             >
                               <Lock className="w-3 h-3" />
@@ -529,9 +529,9 @@ export function TicketDetailModal({
                                 );
                                 if (found) setReplyBody(found.body);
                               }}
-                              className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700"
+                              className="text-xs px-2.5 py-1.5 rounded-lg border border-[#E5E9EF] bg-white text-[#1C293A]"
                             >
-                              <option value="">✨ Insert Canned Response...</option>
+                              <option value="">Insert Canned Response...</option>
                               {cannedResponses.map((r) => (
                                 <option key={r.id} value={r.id}>
                                   [{r.category}] {r.title}
@@ -557,17 +557,17 @@ export function TicketDetailModal({
                             ? 'Write an internal troubleshooting note (hidden from requester)...'
                             : 'Write a reply (Ctrl+Enter to send)...'
                         }
-                        className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        className="w-full px-3.5 py-2.5 rounded-lg border border-[#E5E9EF] bg-white text-sm text-[#1C293A] focus:outline-none focus:ring-2 focus:ring-[#244B78]/25 focus:border-[#244B78]"
                       />
 
                       <div className="flex justify-end">
                         <button
                           type="submit"
                           disabled={saving || !replyBody.trim()}
-                          className={`px-4 py-2 rounded-lg text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer ${
+                          className={`px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer transition ${
                             isInternal
-                              ? 'bg-amber-600 hover:bg-amber-700'
-                              : 'bg-indigo-600 hover:bg-indigo-700'
+                              ? 'bg-[#C6A45C] hover:bg-[#B59249] text-[#142B4F]'
+                              : 'bg-[#142B4F] hover:bg-[#244B78] text-white'
                           }`}
                         >
                           <Send className="w-3.5 h-3.5" />
@@ -714,47 +714,47 @@ export function TicketDetailModal({
 
               {/* CRM Requester Profile Card */}
               {requesterStats && (
-                <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-                    <UserIcon className="w-3.5 h-3.5 text-indigo-500" />
-                    CRM Requester Profile
+                <div className="bg-white rounded-xl border border-[#E5E9EF] p-4 space-y-3">
+                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#718096]">
+                    <UserIcon className="w-3.5 h-3.5 text-[#244B78]" />
+                    Requester Profile
                   </div>
                   <div>
-                    <div className="text-sm font-bold text-slate-900">{requesterStats.name}</div>
-                    <div className="text-xs text-slate-500">{requesterStats.email}</div>
-                    <div className="text-xs text-indigo-700 font-medium mt-1">
+                    <div className="text-sm font-semibold text-[#1C293A]">{requesterStats.name}</div>
+                    <div className="text-xs text-[#718096]">{requesterStats.email}</div>
+                    <div className="text-xs text-[#244B78] font-medium mt-1">
                       {requesterStats.department}
                     </div>
                     {requesterStats.campus_id && (
-                      <div className="text-[11px] text-slate-500 mt-0.5">
+                      <div className="text-[11px] text-[#718096] mt-0.5">
                         ID: {requesterStats.campus_id}
                       </div>
                     )}
                     {requesterStats.notes && (
-                      <div className="mt-2 p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900">
+                      <div className="mt-2 p-2 rounded-lg bg-[#E4D4AE]/30 border border-[#C6A45C]/40 text-[11px] text-[#142B4F]">
                         {requesterStats.notes}
                       </div>
                     )}
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center">
-                    <div className="bg-slate-50 rounded-lg p-2">
-                      <div className="text-sm font-bold text-slate-900">
+                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#E5E9EF] text-center">
+                    <div className="bg-[#F7F8FA] rounded-lg p-2">
+                      <div className="text-sm font-semibold text-[#142B4F]">
                         {requesterStats.total_tickets}
                       </div>
-                      <div className="text-[10px] text-slate-500">Total</div>
+                      <div className="text-[10px] text-[#718096]">Total</div>
                     </div>
-                    <div className="bg-slate-50 rounded-lg p-2">
-                      <div className="text-sm font-bold text-amber-600">
+                    <div className="bg-[#F7F8FA] rounded-lg p-2">
+                      <div className="text-sm font-semibold text-amber-700">
                         {requesterStats.open_tickets}
                       </div>
-                      <div className="text-[10px] text-slate-500">Open</div>
+                      <div className="text-[10px] text-[#718096]">Open</div>
                     </div>
-                    <div className="bg-slate-50 rounded-lg p-2">
-                      <div className="text-sm font-bold text-emerald-600">
+                    <div className="bg-[#F7F8FA] rounded-lg p-2">
+                      <div className="text-sm font-semibold text-emerald-700">
                         {requesterStats.avg_csat ?? '—'}
                       </div>
-                      <div className="text-[10px] text-slate-500">Avg CSAT</div>
+                      <div className="text-[10px] text-[#718096]">Avg CSAT</div>
                     </div>
                   </div>
                 </div>
@@ -765,7 +765,7 @@ export function TicketDetailModal({
                   type="button"
                   disabled={saving}
                   onClick={() => handleFieldUpdate({ status: 'Resolved' })}
-                  className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                  className="w-full py-2.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition"
                 >
                   <Sparkles className="w-4 h-4" />
                   Quick Mark as Resolved
@@ -780,7 +780,7 @@ export function TicketDetailModal({
                         type="button"
                         disabled={saving}
                         onClick={handleConfirmClose}
-                        className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                        className="w-full py-2.5 px-4 rounded-lg bg-[#142B4F] hover:bg-[#244B78] text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition"
                       >
                         <CheckCircle2 className="w-4 h-4" />
                         Confirm Resolution &amp; Close
@@ -790,7 +790,7 @@ export function TicketDetailModal({
                       type="button"
                       disabled={saving}
                       onClick={handleReopenTicket}
-                      className="w-full py-2 px-4 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="w-full py-2 px-4 rounded-lg bg-white border border-[#E5E9EF] hover:bg-[#F7F8FA] text-[#1C293A] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       Reopen Ticket

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import {
-  Headphones,
   ArrowRight,
-  CheckCircle2,
   Search,
+  Layers,
+  Activity,
+  BookOpen,
 } from 'lucide-react';
 import { apiFetch, setStoredToken } from '../lib/api';
 import type { User } from '../types';
+import { BrandLogo, Button, inputClassName } from './ui';
 
 interface Props {
   onSuccess: (user: User) => void;
@@ -47,64 +49,84 @@ export function LoginView({ onSuccess, onOpenPublicView }: Props) {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row">
-      {/* Left Brand / Value Panel */}
-      <div className="lg:w-1/2 bg-gradient-to-br from-[#0B192C] via-[#132743] to-[#0B192C] text-white p-8 lg:p-14 flex flex-col justify-center">
-        <div>
-          <div className="flex items-center gap-3 mb-10">
-            <div className="w-11 h-11 rounded-xl bg-[#D4AF37] flex items-center justify-center shadow-lg shadow-[#D4AF37]/25">
-              <Headphones className="w-6 h-6 text-[#0B192C]" />
-            </div>
+    <div className="min-h-screen bg-[#F7F8FA] flex flex-col lg:flex-row">
+      {/* Left Brand Panel */}
+      <div className="lg:w-1/2 bg-[#142B4F] text-white p-8 sm:p-12 lg:p-14 flex flex-col justify-center border-b lg:border-b-0 lg:border-r border-[#244B78]/40">
+        <div className="max-w-lg mx-auto lg:mx-0 w-full">
+          <div className="flex items-center gap-3 mb-8">
+            <BrandLogo />
             <div>
-              <h1 className="text-xl font-bold tracking-tight text-white">TRIAGE</h1>
-              <p className="text-xs text-[#D4AF37]">Campus IT Helpdesk CRM &amp; Ticketing</p>
+              <h1 className="text-lg font-semibold tracking-tight text-white leading-tight">
+                TRIAGE
+              </h1>
+              <p className="text-xs text-[#E4D4AE]">President University IT Support</p>
             </div>
           </div>
 
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/30 text-[#F3D97E] text-xs font-medium mb-5">
+          <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#244B78]/60 border border-[#C6A45C]/40 text-[#E4D4AE] text-xs font-medium mb-5">
             President University • IT Helpdesk &amp; Support Portal
           </span>
 
-          <h2 className="text-3xl lg:text-4xl font-bold leading-tight mb-4">
-            Zero lost support requests. Full visibility from intake to resolution.
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight leading-snug mb-3 text-white">
+            Campus IT Support, Streamlined.
           </h2>
-          <p className="text-slate-300 text-sm lg:text-base max-w-xl leading-relaxed mb-8">
-            Replacing scattered emails and chat threads with structured IT ticket tracking,
-            real-time SLA monitoring, staff workload balancing, requester CRM profiles, and
-            live campus service health status.
+          <p className="text-slate-300 text-sm leading-relaxed mb-8">
+            Submit support requests, monitor campus service health, and track IT resolution progress from a single unified portal.
           </p>
 
-          <div className="grid sm:grid-cols-2 gap-4 max-w-xl">
+          <div className="space-y-3">
             {[
-              'Real-time Ticket Status & Audit Trail',
-              'Automated SLA Deadlines & Alerts',
-              'IT Staff Workload & Kanban Board',
-              'Live Campus Service Health & Status',
-              'Requester CRM Contact History',
-              'Post-Resolution CSAT Survey',
-            ].map((item) => (
-              <div key={item} className="flex items-center gap-2.5 text-sm text-slate-200">
-                <CheckCircle2 className="w-4 h-4 text-[#D4AF37] shrink-0" />
-                <span>{item}</span>
-              </div>
-            ))}
+              {
+                title: 'Structured Ticket Routing',
+                desc: 'Automated SLA targets and direct assignment to IT specialists.',
+                icon: Layers,
+              },
+              {
+                title: 'Live Campus Service Status',
+                desc: 'Real-time uptime visibility for Wi-Fi, PUIS, and eCampus.',
+                icon: Activity,
+              },
+              {
+                title: 'Self-Service Knowledge Base',
+                desc: 'Instant troubleshooting guides for common campus IT issues.',
+                icon: BookOpen,
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="flex items-center gap-3.5 rounded-xl bg-[#244B78]/35 border border-[#244B78] px-4 py-3"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-[#C6A45C]/15 border border-[#C6A45C]/35 flex items-center justify-center shrink-0">
+                    <Icon className="w-4 h-4 text-[#C6A45C]" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-medium text-white leading-tight">{item.title}</div>
+                    <p className="text-xs text-slate-300 mt-0.5">{item.desc}</p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
 
       {/* Right Auth Form */}
-      <div className="lg:w-1/2 bg-[#F8FAFC] flex items-center justify-center p-6 sm:p-10">
+      <div className="lg:w-1/2 bg-[#F7F8FA] flex items-center justify-center p-6 sm:p-10">
         <div className="w-full max-w-md">
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
-            <div className="flex rounded-lg bg-slate-100 p-1 mb-6">
+          <div className="bg-white rounded-xl shadow-[0_1px_3px_rgba(20,43,79,0.06)] border border-[#E5E9EF] p-6 sm:p-8">
+            <div className="flex rounded-lg bg-[#F7F8FA] border border-[#E5E9EF] p-1 mb-6">
               <button
                 type="button"
                 onClick={() => {
                   setMode('login');
                   setError(null);
                 }}
-                className={`flex-1 py-2 text-sm font-semibold rounded-md transition cursor-pointer ${
-                  mode === 'login' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                className={`flex-1 py-2 text-xs font-semibold rounded-md transition cursor-pointer ${
+                  mode === 'login'
+                    ? 'bg-white text-[#142B4F] shadow-2xs border border-[#E5E9EF]'
+                    : 'text-[#718096] hover:text-[#1C293A]'
                 }`}
               >
                 Sign In
@@ -115,8 +137,10 @@ export function LoginView({ onSuccess, onOpenPublicView }: Props) {
                   setMode('register');
                   setError(null);
                 }}
-                className={`flex-1 py-2 text-sm font-semibold rounded-md transition cursor-pointer ${
-                  mode === 'register' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                className={`flex-1 py-2 text-xs font-semibold rounded-md transition cursor-pointer ${
+                  mode === 'register'
+                    ? 'bg-white text-[#142B4F] shadow-2xs border border-[#E5E9EF]'
+                    : 'text-[#718096] hover:text-[#1C293A]'
                 }`}
               >
                 Create Account
@@ -124,7 +148,7 @@ export function LoginView({ onSuccess, onOpenPublicView }: Props) {
             </div>
 
             {error && (
-              <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm">
+              <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
                 {error}
               </div>
             )}
@@ -133,7 +157,7 @@ export function LoginView({ onSuccess, onOpenPublicView }: Props) {
               {mode === 'register' && (
                 <>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-medium text-[#1C293A] mb-1.5">
                       Full Name
                     </label>
                     <input
@@ -142,23 +166,23 @@ export function LoginView({ onSuccess, onOpenPublicView }: Props) {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="e.g. Andi Pratama"
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className={inputClassName}
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label className="block text-xs font-medium text-[#1C293A] mb-1.5">
                         Department / Program
                       </label>
                       <input
                         type="text"
                         value={department}
                         onChange={(e) => setDepartment(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        className={inputClassName}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label className="block text-xs font-medium text-[#1C293A] mb-1.5">
                         Student / Staff ID
                       </label>
                       <input
@@ -166,7 +190,7 @@ export function LoginView({ onSuccess, onOpenPublicView }: Props) {
                         value={campusId}
                         onChange={(e) => setCampusId(e.target.value)}
                         placeholder="e.g. 012202500099"
-                        className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        className={inputClassName}
                       />
                     </div>
                   </div>
@@ -174,7 +198,7 @@ export function LoginView({ onSuccess, onOpenPublicView }: Props) {
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-medium text-[#1C293A] mb-1.5">
                   Campus Email
                 </label>
                 <input
@@ -183,48 +207,56 @@ export function LoginView({ onSuccess, onOpenPublicView }: Props) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@student.president.ac.id"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className={inputClassName}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+                <label className="block text-xs font-medium text-[#1C293A] mb-1.5">
+                  Password
+                </label>
                 <input
                   type="password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className={inputClassName}
                 />
               </div>
 
-              <button
+              <Button
                 type="submit"
+                variant="accent"
                 disabled={loading}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#D4AF37] hover:bg-[#B08420] disabled:opacity-60 text-[#0B192C] text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
+                className="w-full py-2.5 text-sm"
               >
-                {loading ? 'Signing in...' : mode === 'login' ? 'Sign In to TRIAGE' : 'Register & Continue'}
+                {loading
+                  ? 'Signing in...'
+                  : mode === 'login'
+                    ? 'Sign In to TRIAGE'
+                    : 'Register & Continue'}
                 <ArrowRight className="w-4 h-4" />
-              </button>
+              </Button>
             </form>
 
             <div className="relative my-5 flex items-center justify-center">
-              <div className="border-t border-slate-200 w-full" />
-              <span className="bg-white px-3 text-xs font-medium text-slate-400 whitespace-nowrap">
-                — or —
+              <div className="border-t border-[#E5E9EF] w-full" />
+              <span className="bg-white px-3 text-xs font-medium text-[#718096] whitespace-nowrap">
+                or
               </span>
-              <div className="border-t border-slate-200 w-full" />
+              <div className="border-t border-[#E5E9EF] w-full" />
             </div>
 
-            <button
+            <Button
               type="button"
+              variant="secondary"
               onClick={() => onOpenPublicView('track')}
-              className="w-full py-2.5 px-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 hover:border-[#C6972C]/50 text-[#0B192C] text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer"
+              className="w-full py-2.5 text-xs font-semibold"
             >
-              <Search className="w-4 h-4 text-[#C6972C]" />
+              <Search className="w-4 h-4 text-[#142B4F]" />
               Track an Existing Ticket by ID
-            </button>
+            </Button>
           </div>
         </div>
       </div>
