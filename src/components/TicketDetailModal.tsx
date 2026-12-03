@@ -777,8 +777,11 @@ export function TicketDetailModal({
               {(ticket.status === 'Resolved' || ticket.status === 'Closed') &&
                 (currentUser.id === ticket.requester_id || isStaffOrAdmin) && (
                   <div className="space-y-2">
-                    {ticket.status === 'Resolved' && (
-                      <button
+                    {ticket.status === 'Resolved' &&
+                      (currentUser.role === 'admin' ||
+                        (currentUser.role === 'requester' &&
+                          currentUser.id === ticket.requester_id)) && (
+                        <button
                         type="button"
                         disabled={saving}
                         onClick={handleConfirmClose}
