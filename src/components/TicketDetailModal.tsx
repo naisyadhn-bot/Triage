@@ -365,7 +365,7 @@ export function TicketDetailModal({
                         <p className="text-xs text-slate-600 italic">"{ticket.csat_comment}"</p>
                       )}
                     </div>
-                  ) : currentUser.id === ticket.requester_id || currentUser.role === 'admin' ? (
+                  ) : currentUser.role === 'requester' && currentUser.id === ticket.requester_id ? (
                     <form onSubmit={handleSubmitCsat} className="mt-2 space-y-3">
                       <p className="text-xs text-amber-800">
                         How satisfied were you with the IT Helpdesk resolution?
@@ -622,7 +622,9 @@ export function TicketDetailModal({
                       }
                       className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
                     >
-                      {STATUS_FLOW.map((s) => (
+                      {STATUS_FLOW.filter(
+                        (s) => currentUser.role !== 'staff' || s !== 'Closed'
+                      ).map((s) => (
                         <option key={s} value={s}>
                           {s}
                         </option>
